@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
+import { createMailer } from './lib/mailer.js';
 import { requireUser } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { authRoutes } from './modules/auth/routes.js';
@@ -17,7 +18,7 @@ import { createWhatsAppSender } from './whatsapp/index.js';
 
 const WEB_DIST = fileURLToPath(new URL('../web/dist', import.meta.url));
 
-export function createApp({ db, config }) {
+export function createApp({ db, config, mailer = createMailer(config) }) {
   const sender = createWhatsAppSender(config.whatsapp);
   const app = express();
   app.set('trust proxy', config.trustProxy);
@@ -31,7 +32,7 @@ export function createApp({ db, config }) {
   app.use(cookieParser());
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
-  app.use('/api/auth', authRoutes({ db, config }));
+  app.use('/api/auth', authRoutes({ db, config, mailer }));
 
   const signedIn = requireUser(db);
   app.use('/api/users', signedIn, userRoutes({ db, config }));

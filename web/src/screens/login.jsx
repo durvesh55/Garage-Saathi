@@ -3,48 +3,85 @@ import { ActionForm, bind, ErrorBox, Field } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { useAction } from '../lib/hooks.js';
 
+const MODES = {
+  signin: { intro: 'Sign in to your garage.', submit: 'Sign in' },
+  register: { intro: 'Set up billing for your garage.', submit: 'Create garage' },
+  forgot: { intro: 'We will email you a link to choose a new password.', submit: 'Send link' },
+};
+
 export function Login({ onSignedIn }) {
-  const [creating, setCreating] = useState(false);
+  const [mode, setMode] = useState('signin');
+  const [sentTo, setSentTo] = useState(null);
   const [form, setForm] = useState({ garage_name: '', name: '', email: '', password: '' });
+  const creating = mode === 'register';
   const action = useAction(async () => {
     const { email, password } = form;
+    if (mode === 'forgot') {
+      await api.post('/auth/forgot', { email });
+      setSentTo(email);
+      return;
+    }
     if (creating) await api.post('/auth/register', form);
     else await api.post('/auth/login', { email, password });
     await onSignedIn();
   });
   const { error } = action;
+  const switchTo = (next) => () => {
+    action.clearError();
+    setSentTo(null);
+    setMode(next);
+  };
+
   return (
     <main class="login">
       <h1>Garage Saathi</h1>
-      <p>{creating ? 'Set up billing for your garage.' : 'Sign in to your garage.'}</p>
-      <ActionForm class="card" action={action}>
-        {creating && (
-          <>
-            <Field label="Garage name" name="garage_name" error={error}>
-              <input {...bind(form, setForm, 'garage_name')} autocomplete="organization" />
+      {sentTo ? (
+        <p role="status">
+          If {sentTo} has an account, a link is on its way. It works for 60 minutes. Check your spam folder too.
+        </p>
+      ) : (
+        <>
+          <p>{MODES[mode].intro}</p>
+          <ActionForm class="card" action={action}>
+            {creating && (
+              <>
+                <Field label="Garage name" name="garage_name" error={error}>
+                  <input {...bind(form, setForm, 'garage_name')} autocomplete="organization" />
+                </Field>
+                <Field label="Your name" name="name" error={error}>
+                  <input {...bind(form, setForm, 'name')} autocomplete="name" />
+                </Field>
+              </>
+            )}
+            <Field
+              label="Email" name="email" error={error}
+              hint={creating ? 'Password reset links go here, so check it carefully.' : null}
+            >
+              <input {...bind(form, setForm, 'email')} type="email" autocomplete="username" />
             </Field>
-            <Field label="Your name" name="name" error={error}>
-              <input {...bind(form, setForm, 'name')} autocomplete="name" />
-            </Field>
-          </>
-        )}
-        <Field label="Email" name="email" error={error}>
-          <input {...bind(form, setForm, 'email')} type="email" autocomplete="username" />
-        </Field>
-        <Field label="Password" name="password" error={error} hint={creating ? 'At least 8 characters' : null}>
-          <input
-            {...bind(form, setForm, 'password')} type="password"
-            autocomplete={creating ? 'new-password' : 'current-password'}
-          />
-        </Field>
-        <ErrorBox error={error} />
-        <button class="primary wide" disabled={action.busy}>
-          {action.busy ? 'Please wait…' : creating ? 'Create garage' : 'Sign in'}
-        </button>
-      </ActionForm>
-      <button class="plain" onClick={() => setCreating(!creating)}>
-        {creating ? 'I already have an account' : 'Register a new garage'}
-      </button>
+            {mode !== 'forgot' && (
+              <Field label="Password" name="password" error={error} hint={creating ? 'At least 8 characters' : null}>
+                <input
+                  {...bind(form, setForm, 'password')} type="password"
+                  autocomplete={creating ? 'new-password' : 'current-password'}
+                />
+              </Field>
+            )}
+            <ErrorBox error={error} />
+            <button class="primary wide" disabled={action.busy}>
+              {action.busy ? 'Please wait…' : MODES[mode].submit}
+            </button>
+          </ActionForm>
+        </>
+      )}
+      {mode === 'signin' ? (
+        <>
+          <button class="plain" onClick={switchTo('forgot')}>Forgot password?</button>
+          <button class="plain" onClick={switchTo('register')}>Register a new garage</button>
+        </>
+      ) : (
+        <button class="plain" onClick={switchTo('signin')}>Back to sign in</button>
+      )}
     </main>
   );
 }

@@ -25,6 +25,16 @@ function baseUrl(text) {
   return text.replace(/\/+$/, '');
 }
 
+// Reset links must never be built from a request's Host header, which the
+// sender controls, so email needs the public address to be set.
+function mailSettings(env) {
+  if (!env.SMTP_URL) return null;
+  for (const name of ['MAIL_FROM', 'PUBLIC_BASE_URL']) {
+    if (!env[name]) throw new Error(`SMTP_URL also needs ${name}`);
+  }
+  return { smtpUrl: env.SMTP_URL, from: env.MAIL_FROM };
+}
+
 export function loadConfig(env = process.env) {
   return {
     production: env.NODE_ENV === 'production',
@@ -35,6 +45,7 @@ export function loadConfig(env = process.env) {
     trustProxy: integer(env, 'TRUST_PROXY', 0),
     gstRates: gstRates(env.GST_RATES || '0,5,12,18,28'),
     publicBaseUrl: baseUrl(env.PUBLIC_BASE_URL),
+    mail: mailSettings(env),
     whatsapp: {
       provider: env.WHATSAPP_PROVIDER || 'link',
       cloud: {
@@ -45,5 +56,6 @@ export function loadConfig(env = process.env) {
     },
     bcryptRounds: 12,
     loginAttemptsPer15Min: 20,
+    resetRequestsPer15Min: 5,
   };
 }

@@ -5,6 +5,7 @@ import { AppError } from '../../lib/errors.js';
 import { parse, text } from '../../lib/validate.js';
 import { requireUser } from '../../middleware/auth.js';
 import { getUser } from '../users/service.js';
+import { emailResetLink, resetPassword } from './reset.js';
 import {
   createSession, endSession, registerGarage, SESSION_COOKIE, verifyLogin,
 } from './service.js';
@@ -17,21 +18,24 @@ export const password = z
   .refine((value) => Buffer.byteLength(value) <= 72, 'is too long');
 
 const registerSchema = z.strictObject({ garage_name: text(), name: text(), email, password });
+const forgotSchema = z.strictObject({ email });
+const resetSchema = z.strictObject({ token: text(100), password });
 const loginSchema = z.strictObject({ email, password: z.string().min(1, 'is required').max(200) });
 
-export function authRoutes({ db, config }) {
+export function authRoutes({ db, config, mailer }) {
   const router = Router();
   const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: config.production, path: '/' };
 
-  const limiter = rateLimit({
+  const limit = (options) => rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: config.loginAttemptsPer15Min,
-    skipSuccessfulRequests: true,
     standardHeaders: true,
     legacyHeaders: false,
     handler: (req, res, next) =>
       next(new AppError(429, 'too_many_attempts', 'Too many attempts. Try again in 15 minutes.')),
+    ...options,
   });
+  const limiter = limit({ limit: config.loginAttemptsPer15Min, skipSuccessfulRequests: true });
+  const forgotLimiter = limit({ limit: config.resetRequestsPer15Min });
 
   async function signIn(res, user, status) {
     const { token, expires } = await createSession(db, config, user.id);
@@ -50,6 +54,25 @@ export function authRoutes({ db, config }) {
   router.post('/login', limiter, async (req, res) => {
     const input = parse(loginSchema, req.body);
     await signIn(res, await verifyLogin(db, config, input), 200);
+  });
+
+  router.post('/forgot', forgotLimiter, async (req, res) => {
+    const input = parse(forgotSchema, req.body);
+    if (!mailer) {
+      throw new AppError(
+        503, 'email_not_set_up', 'Reset emails are not set up. Ask whoever runs this app for a reset link.'
+      );
+    }
+    // Reply first, so neither the answer nor its timing shows whether the account exists.
+    res.status(202).json({ ok: true });
+    emailResetLink(db, config, mailer, input.email).catch((error) =>
+      console.error('Could not send a password reset email:', error.message)
+    );
+  });
+
+  router.post('/reset', limiter, async (req, res) => {
+    await resetPassword(db, config, parse(resetSchema, req.body));
+    res.status(204).end();
   });
 
   router.post('/logout', async (req, res) => {

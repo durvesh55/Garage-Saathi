@@ -1,6 +1,6 @@
 import { conflict, notFound } from '../../lib/errors.js';
 import { now } from '../../lib/query.js';
-import { assertEmailFree, endAllSessions, hashPassword } from '../auth/service.js';
+import { assertEmailFree, hashPassword, revokeAccess } from '../auth/service.js';
 
 const FIELDS = ['id', 'name', 'email', 'role', 'active', 'created_at'];
 const toUser = (row) => ({ ...row, active: Boolean(row.active) });
@@ -38,7 +38,7 @@ export async function updateUser(db, config, ctx, id, { password, ...changes }) 
     if (Object.keys(changes).length) {
       await trx('users').where({ garage_id: ctx.garageId, id }).update(changes);
     }
-    if (password || changes.active === false) await endAllSessions(trx, id);
+    if (password || changes.active === false) await revokeAccess(trx, id);
     return getUser(trx, ctx.garageId, id);
   });
 }

@@ -31,6 +31,7 @@ Open http://localhost:3000. To use it from a phone on the same Wi-Fi, open `http
 | `npm test` | Runs all tests, on in-memory databases that never touch your data |
 | `npm run db:migrate` | Creates or updates the tables |
 | `npm run db:seed` | Loads demo data |
+| `npm run reset-link -- <email>` | Prints a password reset link |
 
 Settings are explained in `.env.example`.
 
@@ -73,6 +74,18 @@ Set `WHATSAPP_PROVIDER` in `.env` and restart.
 |---|---|
 | `link` (default) | Opens WhatsApp with the message ready. Needs no account |
 | `cloud` | For the WhatsApp Business Cloud API. It reads the `WHATSAPP_CLOUD_*` settings but **cannot send yet**. `server/whatsapp/cloudSender.js` explains what is left |
+
+## Forgotten passwords
+
+**Forgot password?** on the sign-in screen emails a link that works once, for 60 minutes. To turn it on, set `SMTP_URL`, `MAIL_FROM` and `PUBLIC_BASE_URL` in `.env`.
+
+Without email, whoever runs the server can make a link and pass it on:
+
+```
+npm run reset-link -- owner@example.com
+```
+
+Anyone with the link can take over that account, so check who is asking first. Owners can also set a new password for staff under Settings.
 
 ## Going live
 

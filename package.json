@@ -13,6 +13,7 @@
     "build": "vite build web",
     "db:migrate": "node server/db/migrate.js",
     "db:seed": "node server/db/seed.js",
+    "reset-link": "node server/cli/reset-link.js",
     "test": "node --test \"tests/**/*.test.js\""
   },
   "dependencies": {
@@ -24,6 +25,7 @@
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
     "knex": "^3.3.0",
+    "nodemailer": "^10.6.7",
     "pdfkit": "^0.21.0",
     "preact": "^11.3.0",
     "zod": "^4.6.7"

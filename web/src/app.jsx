@@ -12,6 +12,7 @@ import { Dashboard } from './screens/dashboard.jsx';
 import { Login } from './screens/login.jsx';
 import { PriceBook } from './screens/price-book.jsx';
 import { Reports } from './screens/reports.jsx';
+import { ResetPassword } from './screens/reset.jsx';
 import { Settings } from './screens/settings.jsx';
 
 const NAV = [
@@ -68,6 +69,10 @@ export function App() {
     if (home && !route.parts.length) navigate(home, { replace: true });
   }, [home, route]);
 
+  if (route.parts[0] === 'reset') {
+    const leave = () => { navigate('/', { replace: true }); load(); };
+    return <ResetPassword token={route.parts[1] ?? ''} onDone={leave} />;
+  }
   if (error) return <Empty><ErrorBox error={error} /><button onClick={load}>Try again</button></Empty>;
   if (session === undefined) return <Empty>Loading…</Empty>;
   if (!session) return <Login onSignedIn={load} />;

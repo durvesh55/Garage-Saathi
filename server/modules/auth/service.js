@@ -5,7 +5,7 @@ import { now } from '../../lib/query.js';
 
 export const SESSION_COOKIE = 'gs_session';
 
-const hashToken = (token) => createHash('sha256').update(token).digest('hex');
+export const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 
 export const hashPassword = (password, config) => bcrypt.hash(password, config.bcryptRounds);
 
@@ -71,4 +71,8 @@ export async function endSession(db, token) {
   }
 }
 
-export const endAllSessions = (db, userId) => db('sessions').where({ user_id: userId }).delete();
+/** Signs a user out everywhere and cancels any reset link they were sent. */
+export async function revokeAccess(db, userId) {
+  await db('sessions').where({ user_id: userId }).delete();
+  await db('password_resets').where({ user_id: userId }).delete();
+}
