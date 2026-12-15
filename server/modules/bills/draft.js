@@ -1,4 +1,4 @@
-import { calculateBill } from '../../../shared/gst.js';
+import { calculateBill, taxTreatment } from '../../../shared/gst.js';
 import { invalid, invalidField } from '../../lib/errors.js';
 
 const MAX_BILL_TOTAL = 2_000_000_000; // 2 crore rupees, inside a 32-bit column
@@ -15,13 +15,11 @@ const snapshotVehicle = (row) => JSON.stringify(pick(row, ['reg_no', 'make', 'mo
  * when issuing it, because the garage's GST details may have changed between.
  */
 export function priceBill({ garage, customer, supply_override, discount_type, discount_value, lines }) {
-  const supply = supply_override ?? customer.state_code ?? garage.state_code;
-  const gst_applied = Boolean(garage.gstin);
-  const inter_state = gst_applied && supply !== garage.state_code;
+  const treatment = taxTreatment({ garage, customer, supply_override });
 
   let result;
   try {
-    result = calculateBill({ lines, discount_type, discount_value, gst_applied, inter_state });
+    result = calculateBill({ lines, discount_type, discount_value, ...treatment });
   } catch (error) {
     if (error instanceof RangeError) throw invalidField('discount_value', error.message);
     throw error;
@@ -31,7 +29,7 @@ export function priceBill({ garage, customer, supply_override, discount_type, di
     throw invalid('The bill total is too large');
   }
   return {
-    totals: { ...totals, gst_applied, inter_state, place_of_supply: supply },
+    totals: { ...totals, ...treatment },
     lines: lines.map((line, i) => ({ ...line, ...amounts[i] })),
   };
 }

@@ -15,6 +15,17 @@ function discountAmount(type, value, subtotal) {
   return 0;
 }
 
+/** Decides which state a bill is taxed in, and so whether IGST applies. */
+export function taxTreatment({ garage, customer, supply_override }) {
+  const place_of_supply = supply_override ?? customer?.state_code ?? garage.state_code;
+  const gst_applied = Boolean(garage.gstin);
+  return {
+    place_of_supply,
+    gst_applied,
+    inter_state: gst_applied && place_of_supply !== garage.state_code,
+  };
+}
+
 /**
  * Calculates a full bill. The browser uses this for live totals; the server
  * always runs it again before saving.

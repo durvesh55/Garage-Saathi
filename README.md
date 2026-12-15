@@ -2,7 +2,7 @@
 
 Billing and parts management for small Indian auto garages. "Garage Saathi" is a placeholder name.
 
-**Status:** the backend API, database and tests are built. The web screens, PDF bill and WhatsApp sending come next.
+**Status:** the API and web screens are built. The PDF bill and WhatsApp sending come next.
 
 ## Setup
 
@@ -12,10 +12,11 @@ You need Node.js 22 or newer.
 npm install
 cp .env.example .env
 npm run db:seed
+npm run build
 npm start
 ```
 
-The API runs at http://localhost:3000. Database migrations are applied when it starts.
+Open http://localhost:3000. To use it from a phone on the same Wi-Fi, open `http://<your computer's IP address>:3000`. Database migrations are applied when it starts.
 
 `db:seed` loads a demo garage and prints its sign-in details. Skip it to start empty, and use `npm run db:migrate` if you only want the tables. The seed refuses to run when `NODE_ENV=production`.
 
@@ -24,7 +25,9 @@ The API runs at http://localhost:3000. Database migrations are applied when it s
 | Command | What it does |
 |---|---|
 | `npm start` | Runs the server |
+| `npm run build` | Builds the web screens into `web/dist`, which the server serves |
 | `npm run dev` | Runs the server and restarts it when a file changes |
+| `npm run dev:web` | Serves the screens with live reload on port 5173. Run it beside `npm run dev` |
 | `npm test` | Runs all tests, on in-memory databases that never touch your data |
 | `npm run db:migrate` | Creates or updates the tables |
 | `npm run db:seed` | Loads demo data |
@@ -51,6 +54,7 @@ Every number is a whole number, so amounts are never rounded by accident.
 
 ## Code layout
 
+- `web/src/`: the screens, in Preact. `screens/` has one file per screen, with shared parts in `components/` and `lib/`
 - `shared/`: money, GST, phone, GSTIN and date rules, for both the server and the browser
 - `server/modules/`: one folder per feature, with `routes.js` for HTTP and validation and `service.js` for the rules
 - `server/db/`: connection, migrations and seed

@@ -1,0 +1,164 @@
+import { useState } from 'preact/hooks';
+import { parseQty, percentText, qtyText } from '../../../shared/decimal.js';
+import { StateSelect } from '../components/customer-form.jsx';
+import { ActionForm, bind, ErrorBox, Field, FormDialog, Loaded, notify, Page } from '../components/ui.jsx';
+import { api } from '../lib/api.js';
+import { ROLES } from '../lib/format.js';
+import { needNumber, useAction, useLoad, useSession } from '../lib/hooks.js';
+
+export const Settings = () => (
+  <Page title="Settings">
+    <GarageForm />
+    <Staff />
+  </Page>
+);
+
+const toForm = (garage) => ({ ...garage, low: qtyText(garage.low_stock_default) });
+
+function GarageForm() {
+  const { garage, gstRates, reloadGarage } = useSession();
+  const [form, setForm] = useState(() => toForm(garage));
+  const action = useAction(async () => {
+    const { low, ...body } = form;
+    const { settings } = await api.put('/settings', {
+      ...body,
+      low_stock_default: needNumber(parseQty, low, 'low_stock_default', 'Enter a number such as 5'),
+    });
+    setForm(toForm(settings));
+    await reloadGarage();
+    notify('Settings saved');
+  });
+  const { error } = action;
+  // The state follows the GSTIN, so drop the old one when the number changes.
+  const onGstin = (event) => {
+    const gstin = event.currentTarget.value;
+    setForm((old) => ({ ...old, gstin, state_code: '' }));
+  };
+  const onRate = (event) => {
+    const default_gst_rate = Number(event.currentTarget.value);
+    setForm((old) => ({ ...old, default_gst_rate }));
+  };
+  return (
+    <ActionForm class="card pad" action={action}>
+      <h2>Garage</h2>
+      <Field label="Garage name" name="name" error={error}><input {...bind(form, setForm, 'name')} /></Field>
+      <Field label="Address" name="address" error={error}>
+        <textarea rows="2" {...bind(form, setForm, 'address')} />
+      </Field>
+      <div class="row">
+        <Field label="Phone" name="phone" error={error}><input type="tel" {...bind(form, setForm, 'phone')} /></Field>
+        <Field label="Bill numbers start with" name="bill_prefix" error={error} hint="Up to 4 letters or digits">
+          <input {...bind(form, setForm, 'bill_prefix')} maxLength="4" autocapitalize="characters" />
+        </Field>
+      </div>
+      <div class="row">
+        <Field label="GSTIN" name="gstin" error={error} hint="Without a GSTIN, bills charge no GST.">
+          <input value={form.gstin ?? ''} onInput={onGstin} autocapitalize="characters" />
+        </Field>
+        <Field label="State" name="state_code" error={error}>
+          <StateSelect blank={form.gstin ? 'From the GSTIN' : 'Not set'} {...bind(form, setForm, 'state_code')} />
+        </Field>
+      </div>
+      <div class="row">
+        <Field label="Usual GST rate" name="default_gst_rate" error={error}>
+          <select value={form.default_gst_rate} onChange={onRate}>
+            {gstRates.map((rate) => <option key={rate} value={rate}>{percentText(rate)}%</option>)}
+          </select>
+        </Field>
+        <Field label="Low stock alert below" name="low_stock_default" error={error}>
+          <input {...bind(form, setForm, 'low')} inputmode="decimal" />
+        </Field>
+      </div>
+      <ErrorBox error={error} />
+      <button class="primary" disabled={action.busy}>{action.busy ? 'Saving…' : 'Save settings'}</button>
+    </ActionForm>
+  );
+}
+
+function Staff() {
+  const { user } = useSession();
+  const state = useLoad(() => api.get('/users'), []);
+  const [editing, setEditing] = useState(null); // a member, or {} for a new one
+  return (
+    <>
+      <div class="section-head">
+        <h2>Staff</h2>
+        <button onClick={() => setEditing({})}>Add staff</button>
+      </div>
+      <Loaded state={state}>
+        {({ users }) => (
+          <ul class="list card">
+            {users.map((member) => (
+              <li key={member.id}>
+                <div class="grow">
+                  <strong>{member.name}</strong>
+                  {!member.active && <span class="tag cancelled">Inactive</span>}
+                  <div class="sub">{ROLES[member.role]} · {member.email}</div>
+                </div>
+                <button aria-label={`Edit ${member.name}`} onClick={() => setEditing(member)}>Edit</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Loaded>
+      {editing && (
+        <StaffDialog
+          member={editing.id ? editing : null} isSelf={editing.id === user.id}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); notify('Staff saved'); state.reload(); }}
+        />
+      )}
+    </>
+  );
+}
+
+function StaffDialog({ member, isSelf, onClose, onSaved }) {
+  const [form, setForm] = useState({
+    name: '', email: '', role: 'technician', active: true, ...member, password: '',
+  });
+  const action = useAction(async () => {
+    const { name, email, role, active, password } = form;
+    if (member) {
+      await api.patch(`/users/${member.id}`, {
+        name, ...(!isSelf && { role, active }), ...(password && { password }),
+      });
+    } else {
+      await api.post('/users', { name, email, role, password });
+    }
+    onSaved();
+  });
+  const { error } = action;
+  const onActive = (event) => {
+    const active = event.currentTarget.checked;
+    setForm((old) => ({ ...old, active }));
+  };
+  return (
+    <FormDialog title={member ? 'Edit staff' : 'Add staff'} submit="Save" action={action} onClose={onClose}>
+      <Field label="Name" name="name" error={error}><input {...bind(form, setForm, 'name')} /></Field>
+      {!member && (
+        <Field label="Email" name="email" error={error}>
+          <input type="email" autocomplete="off" {...bind(form, setForm, 'email')} />
+        </Field>
+      )}
+      {!isSelf && (
+        <Field
+          label="Role" name="role" error={error}
+          hint="Managers bill, take payments and see reports. Technicians add customers and draft bills."
+        >
+          <select {...bind(form, setForm, 'role')}>
+            {Object.entries(ROLES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </Field>
+      )}
+      <Field
+        label={member ? 'New password (optional)' : 'Password'} name="password" error={error}
+        hint={member ? 'Changing it signs this person out everywhere.' : 'At least 8 characters'}
+      >
+        <input type="password" autocomplete="new-password" {...bind(form, setForm, 'password')} />
+      </Field>
+      {member && !isSelf && (
+        <label class="check"><input type="checkbox" checked={form.active} onChange={onActive} />Can sign in</label>
+      )}
+    </FormDialog>
+  );
+}

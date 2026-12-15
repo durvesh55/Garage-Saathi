@@ -1,13 +1,9 @@
+import { STATES } from './states.js';
+
 const CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const PATTERN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
-// GST state and union territory codes. 97 is "other territory".
-const STATE_CODES = new Set([
-  ...Array.from({ length: 38 }, (_, i) => String(i + 1).padStart(2, '0')),
-  '97',
-]);
-
-export const isStateCode = (code) => STATE_CODES.has(code);
+export const isStateCode = (code) => STATES.some(([known]) => known === code);
 
 /** Check character for the first 14 characters of a GSTIN. */
 export function gstinCheckDigit(first14) {

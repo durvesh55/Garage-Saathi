@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
@@ -12,10 +13,17 @@ import { reportRoutes } from './modules/reports/routes.js';
 import { settingsRoutes } from './modules/settings/routes.js';
 import { userRoutes } from './modules/users/routes.js';
 
+const WEB_DIST = fileURLToPath(new URL('../web/dist', import.meta.url));
+
 export function createApp({ db, config }) {
   const app = express();
   app.set('trust proxy', config.trustProxy);
-  app.use(helmet());
+  app.use(helmet({
+    contentSecurityPolicy: {
+      // Upgrading to HTTPS would break opening the app from a phone over Wi-Fi.
+      directives: { upgradeInsecureRequests: config.production ? [] : null },
+    },
+  }));
   app.use(express.json({ limit: '200kb' }));
   app.use(cookieParser());
 
@@ -32,6 +40,7 @@ export function createApp({ db, config }) {
   app.use('/api/dashboard', signedIn, dashboardRoutes({ db }));
   app.use('/api/reports', signedIn, reportRoutes({ db }));
 
+  app.use(express.static(WEB_DIST)); // created by `npm run build`
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;
