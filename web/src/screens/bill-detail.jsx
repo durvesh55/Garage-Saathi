@@ -1,14 +1,16 @@
 import { useState } from 'preact/hooks';
-import { percentText, qtyText } from '../../../shared/decimal.js';
 import {
   CancelDialog, DeleteDraftDialog, IssueDialog, PaymentDialog,
 } from '../components/bill-dialogs.jsx';
 import { ChangeLog } from '../components/change-log.jsx';
 import { Totals } from '../components/totals.jsx';
-import { ErrorBox, Loaded, notify, Page, StatusTag } from '../components/ui.jsx';
+import { Loaded, notify, Page, Plate, StatusTag } from '../components/ui.jsx';
+import { UpiBox } from '../components/upi-box.jsx';
+import { WhatsAppButton } from '../components/whatsapp-button.jsx';
+import { LineList } from '../components/work-form.jsx';
 import { api } from '../lib/api.js';
 import { METHODS, money, showDate, showPhone } from '../lib/format.js';
-import { useAction, useLoad, useSession } from '../lib/hooks.js';
+import { useLoad, useSession } from '../lib/hooks.js';
 
 const DIALOGS = { pay: PaymentDialog, issue: IssueDialog, cancel: CancelDialog, delete: DeleteDraftDialog };
 
@@ -24,7 +26,7 @@ export function BillDetail({ id }) {
 
   return (
     <Page
-      title={bill ? bill.bill_no ?? 'Draft bill' : 'Bill'} back={['/bills', 'Bills']}
+      title={bill ? bill.bill_no ?? 'Draft bill' : 'Bill'} back={['/bills', 'Bills']} full
       actions={bill && (
         <>
           {isDraft && <a class="button" href={`#/bills/${id}/edit`}>Edit</a>}
@@ -32,23 +34,30 @@ export function BillDetail({ id }) {
             <button class="primary" onClick={() => setDialog('issue')}>Issue bill</button>
           )}
           {!isDraft && <a class="button" href={`/api/bills/${id}/pdf`} target="_blank">View PDF</a>}
-          {canPay && <button onClick={() => setDialog('pay')}>Record payment</button>}
+          {canPay && <button class="primary" onClick={() => setDialog('pay')}>Record payment</button>}
         </>
       )}
     >
       <Loaded state={state}>
         {() => (
-          <>
-            {canSend && <WhatsAppButton id={id} onSent={state.reload} />}
-            <BillHeader bill={bill} />
-            <BillLines bill={bill} />
-            {!isDraft && <Payments bill={bill} />}
-            {canManage && <ChangeLog id={id} version={state.data} />}
-            <div class="actions">
-              {isDraft && <button class="danger-text" onClick={() => setDialog('delete')}>Delete draft</button>}
-              {!isDraft && canManage && bill.status !== 'cancelled' && (
-                <button class="danger-text" onClick={() => setDialog('cancel')}>Cancel bill</button>
+          <div class="two">
+            <div class="stack">
+              <BillHeader bill={bill} />
+              {canSend && (
+                <WhatsAppButton path={`/bills/${id}/whatsapp`} label="Send on WhatsApp" onSent={state.reload} />
               )}
+              <BillLines bill={bill} />
+            </div>
+            <div class="stack">
+              {canPay && <Upi bill={bill} />}
+              {!isDraft && <Payments bill={bill} />}
+              {canManage && <ChangeLog id={id} version={state.data} />}
+              <div class="actions">
+                {isDraft && <button class="danger-text" onClick={() => setDialog('delete')}>Delete draft</button>}
+                {!isDraft && canManage && bill.status !== 'cancelled' && (
+                  <button class="danger-text" onClick={() => setDialog('cancel')}>Cancel bill</button>
+                )}
+              </div>
             </div>
             {ActiveDialog && (
               <ActiveDialog
@@ -56,42 +65,39 @@ export function BillDetail({ id }) {
                 onDone={(message) => { setDialog(null); notify(message); state.reload(); }}
               />
             )}
-          </>
+          </div>
         )}
       </Loaded>
     </Page>
   );
 }
 
-function WhatsAppButton({ id, onSent }) {
-  const action = useAction(async (tab) => {
-    try {
-      const result = await api.post(`/bills/${id}/whatsapp`);
-      if (result.type === 'link') (tab ?? window).location.href = result.url;
-      else {
-        tab?.close();
-        notify('Sent on WhatsApp');
-      }
-    } catch (error) {
-      tab?.close();
-      throw error;
-    }
-    onSent();
-  });
+function Upi({ bill }) {
+  const { isOwner } = useSession();
+  // Paying part of a bill changes the amount in the code.
+  const state = useLoad(() => api.get(`/bills/${bill.id}/upi`), [bill.id, bill.balance]);
   return (
-    <>
-      {/* The tab must open during the tap itself, or phones block it as a pop-up. */}
-      <button class="primary wide" disabled={action.busy} onClick={() => action.run(window.open('', '_blank'))}>
-        {action.busy ? 'Opening…' : 'Send on WhatsApp'}
-      </button>
-      <ErrorBox error={action.error} />
-    </>
+    <section class="card pad">
+      <Loaded state={state}>
+        {({ upi }) => upi ? (
+          <>
+            <UpiBox upi={upi} amount={bill.balance} />
+            <p class="sub">Check the money has reached your account, then record the payment here.</p>
+          </>
+        ) : (
+          <p class="sub">
+            To show a UPI QR code here and on bills,{' '}
+            {isOwner ? <a href="#/settings">add your UPI ID in Settings</a> : 'ask the owner to add a UPI ID'}.
+          </p>
+        )}
+      </Loaded>
+    </section>
   );
 }
 
 function BillHeader({ bill }) {
   const { customer, vehicle } = bill;
-  const vehicleText = vehicle && [vehicle.reg_no, vehicle.make, vehicle.model].filter(Boolean).join(' ');
+  const vehicleText = vehicle && [vehicle.make, vehicle.model].filter(Boolean).join(' ');
   return (
     <section class="card pad">
       <div class="section-head">
@@ -104,6 +110,7 @@ function BillHeader({ bill }) {
         </div>
         <StatusTag status={bill.status} />
       </div>
+      {vehicle && <div><Plate regNo={vehicle.reg_no} large /></div>}
       {bill.cancel_reason && <p class="error-box">Cancelled: {bill.cancel_reason}</p>}
     </section>
   );
@@ -113,20 +120,7 @@ const BillLines = ({ bill }) => (
   <section class="card pad">
     <h2>Parts and labour</h2>
     {!bill.lines.length && <p class="empty">Nothing added yet.</p>}
-    <ul class="list">
-      {bill.lines.map((line) => (
-        <li key={line.id}>
-          <div class="grow">
-            <strong>{line.name}</strong>
-            <div class="sub">
-              {qtyText(line.qty)} {line.unit} × {money(line.unit_price)}
-              {bill.gst_applied && ` · GST ${percentText(line.gst_rate)}%`}
-            </div>
-          </div>
-          <span class="amount">{money(line.gross)}</span>
-        </li>
-      ))}
-    </ul>
+    <LineList lines={bill.lines} gstApplied={bill.gst_applied} />
     <Totals bill={bill} />
     {bill.notes && <p class="sub">Note: {bill.notes}</p>}
   </section>

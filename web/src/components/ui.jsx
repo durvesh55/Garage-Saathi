@@ -1,6 +1,6 @@
 import { cloneElement } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
-import { STATUS } from '../lib/format.js';
+import { showPlate, STATUS } from '../lib/format.js';
 
 /** Label, control, hint and error, wired together for screen readers. */
 export function Field({ label, hint, error, name, children, class: className = '' }) {
@@ -47,12 +47,15 @@ export function Loaded({ state, children }) {
 }
 
 export const Empty = ({ children }) => <div class="empty">{children}</div>;
-export const StatusTag = ({ status }) => <span class={`tag ${status}`}>{STATUS[status]}</span>;
+export const StatusTag = ({ status, labels = STATUS }) => <span class={`tag ${status}`}>{labels[status]}</span>;
+export const Plate = ({ regNo, large }) => (
+  <span class={large ? 'plate large' : 'plate'}><span>{showPlate(regNo)}</span></span>
+);
 
-export function Page({ title, back, actions, children }) {
+export function Page({ title, back, actions, full, children }) {
   useEffect(() => { document.title = `${title} · Garage Saathi`; }, [title]);
   return (
-    <main>
+    <main class={full ? 'full' : undefined}>
       <header class="page-head">
         <div>
           {back && <a class="back" href={`#${back[0]}`}>‹ {back[1]}</a>}

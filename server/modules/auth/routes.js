@@ -81,7 +81,7 @@ export function authRoutes({ db, config, mailer }) {
   });
 
   router.get('/me', requireUser(db), async (req, res) => {
-    res.json({ user: await getUser(db, req.ctx.garageId, req.ctx.userId) });
+    res.json({ user: await getUser(db, req.ctx.homeGarageId, req.ctx.userId) });
   });
 
   return router;

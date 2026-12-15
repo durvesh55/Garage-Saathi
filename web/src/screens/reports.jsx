@@ -1,13 +1,15 @@
 import { useState } from 'preact/hooks';
 import { istDate } from '../../../shared/dates.js';
-import { percentText } from '../../../shared/decimal.js';
+import { percentText, qtyText } from '../../../shared/decimal.js';
+import { Icon } from '../components/icons.jsx';
 import { Empty, Field, Loaded, Page } from '../components/ui.jsx';
 import { api, toQuery } from '../lib/api.js';
-import { money, showDate } from '../lib/format.js';
+import { METHODS, money, showDate } from '../lib/format.js';
 import { useLoad } from '../lib/hooks.js';
 
 const text = (heading, key, show = String) => ({ heading, key, show });
 const total = (heading, key, show = money) => ({ heading, key, show, numeric: true, sum: true });
+const rate = { ...text('Rate', 'gst_rate', (value) => `${percentText(value)}%`), numeric: true };
 
 const REPORTS = {
   'daily-revenue': {
@@ -26,6 +28,33 @@ const REPORTS = {
       text('Customer', 'customer_name'), text('Date', 'bill_date', showDate),
       { ...text('Days', 'days_pending'), numeric: true },
       total('Total', 'grand_total'), total('Paid', 'paid_total'), total('Due', 'balance'),
+    ],
+  },
+  'sales-register': {
+    label: 'Sales register',
+    note: 'One row for each bill and GST rate, for your accountant and GST return.',
+    columns: [
+      text('Bill', 'bill_no', (no, row) => <a href={`#/bills/${row.bill_id}`}>{no}</a>),
+      text('Date', 'bill_date', showDate), text('Customer', 'customer_name'),
+      text('GSTIN', 'customer_gstin', (gstin) => gstin ?? ''), text('Type', 'supply_type'), rate,
+      total('Taxable', 'taxable'), total('CGST', 'cgst'), total('SGST', 'sgst'), total('IGST', 'igst'),
+    ],
+  },
+  'hsn-summary': {
+    label: 'HSN summary',
+    note: 'Quantity and tax by HSN or SAC code.',
+    columns: [
+      text('HSN/SAC', 'hsn_sac', (code) => code ?? 'Not set'),
+      { ...text('Quantity', 'qty', (qty, row) => `${qtyText(qty)} ${row.unit}`), numeric: true }, rate,
+      total('Taxable', 'taxable'), total('CGST', 'cgst'), total('SGST', 'sgst'), total('IGST', 'igst'),
+    ],
+  },
+  payments: {
+    label: 'Payments',
+    note: 'Money received, by the date it came in.',
+    columns: [
+      text('Date', 'paid_date', showDate), text('Bill', 'bill_no'), text('Customer', 'customer_name'),
+      text('Method', 'method', (method) => METHODS[method]), total('Amount', 'amount'),
     ],
   },
   'gst-summary': {
@@ -59,11 +88,16 @@ export function Reports() {
   };
   return (
     <Page
-      title="Reports"
+      title="Reports" full
       actions={
-        <a class="button" href={`/api/reports/${name}${toQuery({ from, to, format: 'csv' })}`} download>
-          Download CSV
-        </a>
+        <>
+          <a class="button" href={`/api/reports/tally${toQuery({ from, to })}`} download>
+            <Icon name="download" />File for Tally
+          </a>
+          <a class="button primary" href={`/api/reports/${name}${toQuery({ from, to, format: 'csv' })}`} download>
+            <Icon name="download" />Download CSV
+          </a>
+        </>
       }
     >
       <div class="segments" role="group" aria-label="Report">

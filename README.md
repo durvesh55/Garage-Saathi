@@ -1,8 +1,8 @@
 # Garage Saathi
 
-Billing and parts management for small Indian auto garages. "Garage Saathi" is a placeholder name.
+Job cards, GST billing and parts management for small Indian auto garages. "Garage Saathi" is a placeholder name.
 
-**Status:** everything planned for phase 1 is built. Job cards, estimates, online payments and multi-branch are not.
+**Not built or not proven yet:** payments are never confirmed automatically, the WhatsApp Cloud sender cannot send, and the Tally file has not been tried in Tally.
 
 ## Setup
 
@@ -53,11 +53,54 @@ Every number is a whole number, so amounts are never rounded by accident.
 - **Cancelling** keeps the bill and its number, returns the stock and voids its payments. Cancelled bills are left out of totals and reports.
 - A garage with no GSTIN in its settings charges no GST.
 
+## Job cards and estimates
+
+1. Make a **job card** when the vehicle comes in, with the complaint and any parts and labour.
+2. **Send estimate** opens WhatsApp with a link. The customer approves or declines without signing in, or staff record the answer.
+3. Move the job along the board: waiting, in progress, ready, delivered.
+4. **Make bill** turns the job into a draft bill, which is then issued as usual. Stock is reduced when the bill is issued, not before.
+
+Changing the parts, quantities or prices cancels an earlier approval, so nobody is held to a price they did not see. Technicians can work on jobs, but only owners and managers can send estimates or record answers.
+
+The estimate link needs `PUBLIC_BASE_URL`. Without it the message asks the customer to reply YES.
+
+## UPI payments
+
+Add your UPI ID in Settings. Unpaid bills then show a QR code for the exact balance, on screen, on the PDF and on the page customers open. **Scan one yourself first**, because the app cannot check who owns a UPI ID.
+
+The app does not know when money arrives. Staff check their account and press **Record payment**. Confirming payments automatically needs an account with a payment gateway such as Razorpay.
+
+## Branches
+
+Owners can add branches and switch between them from the garage name at the top. Each branch has its own bills, bill numbers, customers, staff and stock. Every owner of one branch can open all of them. Managers and technicians stay in their own branch.
+
+## Installing it on a phone
+
+Open the app in the phone's browser and choose **Install app** or **Add to Home Screen**. Browsers only offer this over https (or on `localhost`). The app still needs a connection to work: no garage data is kept on the phone.
+
+## Accounting
+
+Reports has a sales register, HSN summary, GST summary and payments list, each with a CSV download.
+
+**File for Tally** downloads sales and receipts with the ledgers they need. It has not been tried in Tally yet, so import it into a test company and check it with your accountant before using your real books. Ledger names are set in `server/modules/reports/tally.js`.
+
+## AI helper
+
+Staff type a sentence such as "oil and filter badla, aage ke brake pad naye" and get lines to check. Prices come only from your price book or from the sentence itself.
+
+It is off by default. Turning it on sends the sentence and your price book's item names to Anthropic, and never customer details. Each request is billed to your Anthropic account, and each branch is limited to 40 requests in 15 minutes.
+
+1. Set `AI_HELPER=true` in `.env`.
+2. On your own computer, sign in with `ant auth login` (a Claude Console account). On a hosted server, set `ANTHROPIC_API_KEY` in `.env` instead.
+3. Restart.
+
+It uses Claude Opus 5.5. If that model declines a request, Anthropic automatically retries it on another Claude model.
+
 ## PDF bills and WhatsApp
 
 An issued bill has a **View PDF** button and a **Send on WhatsApp** button. The second opens WhatsApp with the customer and message filled in, and staff press send.
 
-WhatsApp links can only carry text, so the PDF goes as a link. That link only works if customers can reach the app:
+WhatsApp links can only carry text, so the bill goes as a link to a page with the PDF and the UPI code. That link only works if customers can reach the app:
 
 1. Host the app at an https address.
 2. Set `PUBLIC_BASE_URL` in `.env` to that address, then restart.

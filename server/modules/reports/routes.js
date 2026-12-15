@@ -5,8 +5,10 @@ import { paiseToDecimal as rupees } from '../../../shared/money.js';
 import { invalidField } from '../../lib/errors.js';
 import { isoDate, parse } from '../../lib/validate.js';
 import { managers } from '../../middleware/auth.js';
+import { hsnSummary, paymentsReceived, salesRegister } from './accounting.js';
 import { toCsv } from './csv.js';
 import { dailyRevenue, gstSummary, pendingPayments } from './service.js';
+import { tallyXml } from './tally.js';
 
 const querySchema = z.object({
   from: isoDate.optional(),
@@ -16,6 +18,7 @@ const querySchema = z.object({
 
 // `from` is each report's start date when the request gives none.
 const monthStart = () => `${istDate().slice(0, 7)}-01`;
+const percent = (rate) => rate / 100;
 const REPORTS = {
   'daily-revenue': {
     load: dailyRevenue,
@@ -34,16 +37,49 @@ const REPORTS = {
       ['Total', 'grand_total', rupees], ['Paid', 'paid_total', rupees], ['Balance', 'balance', rupees],
     ],
   },
+  'sales-register': {
+    load: salesRegister,
+    from: monthStart,
+    columns: [
+      ['Bill no', 'bill_no'], ['Date', 'bill_date'], ['Customer', 'customer_name'],
+      ['Customer GSTIN', 'customer_gstin'], ['Type', 'supply_type'], ['Place of supply', 'place_of_supply'],
+      ['GST rate %', 'gst_rate', percent], ['Taxable value', 'taxable', rupees], ['CGST', 'cgst', rupees],
+      ['SGST', 'sgst', rupees], ['IGST', 'igst', rupees], ['Bill total', 'grand_total', rupees],
+    ],
+  },
+  'hsn-summary': {
+    load: hsnSummary,
+    from: monthStart,
+    columns: [
+      ['HSN/SAC', 'hsn_sac'], ['Unit', 'unit'], ['Quantity', 'qty', (qty) => qty / 1000],
+      ['GST rate %', 'gst_rate', percent], ['Taxable value', 'taxable', rupees],
+      ['CGST', 'cgst', rupees], ['SGST', 'sgst', rupees], ['IGST', 'igst', rupees],
+    ],
+  },
+  payments: {
+    load: paymentsReceived,
+    from: monthStart,
+    columns: [
+      ['Date', 'paid_date'], ['Bill no', 'bill_no'], ['Customer', 'customer_name'],
+      ['Method', 'method'], ['Amount', 'amount', rupees],
+    ],
+  },
   'gst-summary': {
     load: gstSummary,
     from: monthStart,
     columns: [
-      ['GST rate %', 'gst_rate', (rate) => rate / 100], ['Taxable value', 'taxable', rupees],
+      ['GST rate %', 'gst_rate', percent], ['Taxable value', 'taxable', rupees],
       ['CGST', 'cgst', rupees], ['SGST', 'sgst', rupees], ['IGST', 'igst', rupees],
       ['Total tax', 'total_tax', rupees],
     ],
   },
 };
+
+function dateRange(query, defaultFrom) {
+  const range = { from: query.from ?? defaultFrom(), to: query.to ?? istDate() };
+  if (range.from > range.to) throw invalidField('from', 'must be on or before the end date');
+  return range;
+}
 
 export function reportRoutes({ db }) {
   const router = Router();
@@ -52,9 +88,7 @@ export function reportRoutes({ db }) {
   for (const [name, report] of Object.entries(REPORTS)) {
     router.get(`/${name}`, async (req, res) => {
       const query = parse(querySchema, req.query);
-      const range = { from: query.from ?? report.from(), to: query.to ?? istDate() };
-      if (range.from > range.to) throw invalidField('from', 'must be on or before the end date');
-
+      const range = dateRange(query, report.from);
       const rows = await report.load(db, req.ctx.garageId, range);
       if (query.format === 'json') return res.json({ ...range, rows });
       res
@@ -63,5 +97,12 @@ export function reportRoutes({ db }) {
         .send(toCsv(report.columns, rows));
     });
   }
+  router.get('/tally', async (req, res) => {
+    const range = dateRange(parse(querySchema, req.query), monthStart);
+    res
+      .type('application/xml')
+      .attachment(`tally-${range.from}-to-${range.to}.xml`)
+      .send(await tallyXml(db, req.ctx.garageId, range));
+  });
   return router;
 }

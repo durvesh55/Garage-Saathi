@@ -1,11 +1,13 @@
 // Loads a demo garage through the same services the API uses.
 import 'dotenv/config';
+import { istDate } from '../../shared/dates.js';
 import { gstinCheckDigit } from '../../shared/gstin.js';
 import { loadConfig } from '../config.js';
 import { registerGarage } from '../modules/auth/service.js';
 import { createBill, issueBill } from '../modules/bills/service.js';
 import { createCustomer } from '../modules/customers/service.js';
 import { createItem } from '../modules/items/service.js';
+import { createJob, recordDecision, setJobStatus } from '../modules/jobs/service.js';
 import { createUser } from '../modules/users/service.js';
 import { createDb } from './index.js';
 
@@ -58,9 +60,11 @@ async function seed() {
     phone: '020 0000 0000',
     gstin: DEMO_GSTIN + gstinCheckDigit(DEMO_GSTIN),
     state_code: '27',
+    upi_id: 'demomotors@example', // not a real UPI ID, so nobody can be paid by mistake
   });
+  const staff = {};
   for (const role of ['manager', 'technician']) {
-    await createUser(db, config, ctx, {
+    staff[role] = await createUser(db, config, ctx, {
       name: `Demo ${role}`, email: `${role}@example.com`, password: PASSWORD, role,
     });
   }
@@ -87,4 +91,31 @@ async function seed() {
     ],
   });
   await issueBill(db, ctx, bill.id);
+
+  const part = (name, qty = 1000) => ({ item_id: idOf(name), qty });
+  const addJob = async (name, whatsapp, vehicle, job, status) => {
+    const owner = await createCustomer(db, ctx, {
+      name, whatsapp, gstin: null, state_code: null, vehicles: [vehicle],
+    });
+    const { id } = await createJob(db, ctx, {
+      customer_id: owner.id, vehicle_id: owner.vehicles[0].id,
+      odometer: null, notes: '', promised_date: istDate(), assigned_to: staff.technician.id, lines: [], ...job,
+    });
+    if (status !== 'open') {
+      await recordDecision(db, ctx, id, 'approved');
+      await setJobStatus(db, ctx, id, status);
+    }
+  };
+  await addJob('Sample Customer Two', '919999999998',
+    { reg_no: 'MH14GH5678', make: 'Hyundai', model: 'i20' },
+    { complaint: 'Squealing from the front when braking', odometer: 48210, assigned_to: null,
+      lines: [part('Brake pad set (front)'), part('Brake pad replacement')] }, 'open');
+  await addJob('Sample Customer Three', '919999999997',
+    { reg_no: 'KA01MJ2022', make: 'Honda', model: 'City' },
+    { complaint: '40,000 km service', odometer: 40115,
+      lines: [part('Engine oil 10W-30', 3500), part('Oil filter'), part('Air filter'), part('General service')] },
+    'in_progress');
+  await addJob('Sample Customer Four', '919999999996',
+    { reg_no: 'MH12KL9090', make: 'Tata', model: 'Nexon' },
+    { complaint: 'Wipers leaving streaks', lines: [part('Wiper blade pair')] }, 'ready');
 }

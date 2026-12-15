@@ -5,12 +5,17 @@ import helmet from 'helmet';
 import { createMailer } from './lib/mailer.js';
 import { requireUser } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
+import { createAssistant } from './modules/assistant/service.js';
+import { assistantRoutes } from './modules/assistant/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { billRoutes } from './modules/bills/routes.js';
 import { getBillByToken, sendPdf } from './modules/bills/sharing.js';
+import { branchRoutes } from './modules/branches/routes.js';
 import { customerRoutes, vehicleRoutes } from './modules/customers/routes.js';
 import { dashboardRoutes } from './modules/dashboard/routes.js';
 import { itemRoutes } from './modules/items/routes.js';
+import { jobRoutes } from './modules/jobs/routes.js';
+import { publicRoutes } from './modules/public/routes.js';
 import { reportRoutes } from './modules/reports/routes.js';
 import { settingsRoutes } from './modules/settings/routes.js';
 import { userRoutes } from './modules/users/routes.js';
@@ -18,7 +23,9 @@ import { createWhatsAppSender } from './whatsapp/index.js';
 
 const WEB_DIST = fileURLToPath(new URL('../web/dist', import.meta.url));
 
-export function createApp({ db, config, mailer = createMailer(config) }) {
+export function createApp({
+  db, config, mailer = createMailer(config), assistant = createAssistant(config),
+}) {
   const sender = createWhatsAppSender(config.whatsapp);
   const app = express();
   app.set('trust proxy', config.trustProxy);
@@ -34,6 +41,8 @@ export function createApp({ db, config, mailer = createMailer(config) }) {
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRoutes({ db, config, mailer }));
 
+  app.use('/api/public', publicRoutes({ db, config }));
+
   const signedIn = requireUser(db);
   app.use('/api/users', signedIn, userRoutes({ db, config }));
   app.use('/api/settings', signedIn, settingsRoutes({ db, config }));
@@ -41,14 +50,19 @@ export function createApp({ db, config, mailer = createMailer(config) }) {
   app.use('/api/customers', signedIn, customerRoutes({ db }));
   app.use('/api/vehicles', signedIn, vehicleRoutes({ db }));
   app.use('/api/bills', signedIn, billRoutes({ db, config, sender }));
+  app.use('/api/jobs', signedIn, jobRoutes({ db, config, sender }));
+  app.use('/api/branches', signedIn, branchRoutes({ db }));
+  app.use('/api/assistant', signedIn, assistantRoutes({ db, config, assistant }));
   app.use('/api/dashboard', signedIn, dashboardRoutes({ db }));
   app.use('/api/reports', signedIn, reportRoutes({ db }));
 
   // The link customers get, which works without signing in.
   app.get('/b/:token', async (req, res) => {
     res.set('X-Robots-Tag', 'noindex');
-    await sendPdf(res, await getBillByToken(db, req.params.token));
+    const { garageId, bill } = await getBillByToken(db, req.params.token);
+    await sendPdf(res, db, garageId, bill);
   });
+  app.use('/assets', express.static(`${WEB_DIST}/assets`, { immutable: true, maxAge: '1y' }));
   app.use(express.static(WEB_DIST)); // created by `npm run build`
   app.use(notFoundHandler);
   app.use(errorHandler);

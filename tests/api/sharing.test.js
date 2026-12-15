@@ -88,7 +88,7 @@ test('drafts have no PDF and cannot be sent', async () => {
   await owner.post(`/api/bills/${draft.id}/whatsapp`).expect(409);
 });
 
-test('WhatsApp opens with the customer, the message and a working PDF link', async () => {
+test('WhatsApp opens with the customer, the message and a working link', async () => {
   const bill = await newBill();
   await owner.post(`/api/bills/${bill.id}/payments`).send({ amount: 3600, method: 'cash' }).expect(201);
   const { body } = await owner.post(`/api/bills/${bill.id}/whatsapp`).expect(200);
@@ -99,11 +99,11 @@ test('WhatsApp opens with the customer, the message and a working PDF link', asy
   const text = url.searchParams.get('text');
   assertIncludes(text, [
     'Hello Asha & Sons #1,', bill.bill_no, '- Oil filter x 2 pc', '*Total: ₹236.00*',
-    'Paid: ₹36.00', 'Balance due: ₹200.00', `${BASE}/b/`,
+    'Paid: ₹36.00', 'Balance due: ₹200.00', `View and pay your bill: ${BASE}/#/bill/`,
   ]);
 
-  const path = text.slice(text.indexOf(`${BASE}/b/`) + BASE.length);
-  const { res, pages } = await getPdf(request(app), path);
+  const token = text.split('/#/bill/')[1];
+  const { res, pages } = await getPdf(request(app), `/b/${token}`);
   assertIncludes(pages[0], [bill.bill_no]);
   assert.match(res.headers['cache-control'], /no-store/);
   assert.equal(res.headers['x-robots-tag'], 'noindex');

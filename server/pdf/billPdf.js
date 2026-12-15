@@ -3,6 +3,7 @@ import { percentText, qtyText } from '../../shared/decimal.js';
 import { formatRupees } from '../../shared/money.js';
 import { stateName } from '../../shared/states.js';
 import { showDate } from '../lib/format.js';
+import { drawQr } from '../lib/upi.js';
 import { drawLine, registerFonts, wrap } from './text.js';
 
 const MARGIN = 36;
@@ -14,8 +15,8 @@ const RED = '#ad2a1d';
 
 const amount = (paise) => formatRupees(paise).replace('₹', '');
 
-/** Renders an issued bill, as returned by getBill, to a PDF buffer. */
-export function renderBillPdf(bill) {
+/** Renders an issued bill to a PDF buffer, with a QR code when there is a UPI link. */
+export function renderBillPdf(bill, upi = null) {
   const doc = new PDFDocument({
     size: 'A4', margin: 0, bufferPages: true,
     info: { Title: `Bill ${bill.bill_no}`, Author: bill.garage.name },
@@ -49,7 +50,7 @@ export function renderBillPdf(bill) {
   drawParties(page, bill);
   drawItems(page, bill);
   drawSummary(page, bill);
-  drawFooter(page, bill);
+  drawFooter(page, bill, upi);
   numberPages(page, bill);
   doc.end();
   return finished;
@@ -226,7 +227,7 @@ function drawTaxTable({ doc, left, y }, bill, rates) {
   return y;
 }
 
-function drawFooter(page, bill) {
+function drawFooter(page, bill, upi) {
   const { doc, left, width } = page;
   if (bill.notes) {
     for (const line of wrap(doc, `Note: ${bill.notes}`, width, { size: 9, bold: false })) {
@@ -235,8 +236,13 @@ function drawFooter(page, bill) {
       page.y += LINE_HEIGHT;
     }
   }
-  page.ensure(70);
+  page.ensure(upi ? 120 : 70);
   page.y += 12;
+  if (upi) {
+    drawQr(doc, upi, left, page.y, 84);
+    drawLine(doc, 'Scan to pay', left + 96, page.y + 22, { bold: true });
+    drawLine(doc, `${formatRupees(bill.balance)} by any UPI app`, left + 96, page.y + 37, { color: MUTED });
+  }
   const box = { width: 220, align: 'right' };
   const x = left + width - box.width;
   const [signer] = wrap(doc, `For ${bill.garage.name}`, box.width, { size: 9, bold: false });

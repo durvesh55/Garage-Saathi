@@ -1,4 +1,5 @@
 import { conflict, notFound } from '../../lib/errors.js';
+import { billUpiLink } from '../../lib/upi.js';
 import { renderBillPdf } from '../../pdf/billPdf.js';
 import { billMessage } from '../../whatsapp/message.js';
 import { logChange } from './audit.js';
@@ -8,12 +9,14 @@ import { getBill } from './service.js';
 export async function getBillByToken(db, token) {
   const row = await db('bills').where({ public_token: token }).first('id', 'garage_id');
   if (!row) throw notFound('Bill');
-  return getBill(db, row.garage_id, row.id);
+  const bill = await getBill(db, row.garage_id, row.id);
+  if (bill.status === 'draft') throw notFound('Bill');
+  return { garageId: row.garage_id, bill };
 }
 
-export async function sendPdf(res, bill) {
+export async function sendPdf(res, db, garageId, bill) {
   if (bill.status === 'draft') throw conflict('Issue the bill before making a PDF');
-  const pdf = await renderBillPdf(bill);
+  const pdf = await renderBillPdf(bill, await billUpiLink(db, garageId, bill));
   res
     .type('application/pdf')
     .set({
@@ -30,9 +33,9 @@ export async function sendOnWhatsApp(db, config, sender, ctx, id) {
   if (bill.status === 'cancelled') throw conflict('This bill is cancelled');
 
   const { public_token } = await db('bills').where({ id }).first('public_token');
-  const pdfUrl = config.publicBaseUrl && `${config.publicBaseUrl}/b/${public_token}`;
+  const url = config.publicBaseUrl && `${config.publicBaseUrl}/#/bill/${public_token}`;
   const result = await sender.send({
-    to: bill.customer.whatsapp, text: billMessage(bill, pdfUrl),
+    to: bill.customer.whatsapp, text: billMessage(bill, url),
   });
   // With a link we only know that WhatsApp was opened, not that staff pressed send.
   await logChange(db, ctx, id, result.type === 'sent' ? 'whatsapp_sent' : 'whatsapp_opened');

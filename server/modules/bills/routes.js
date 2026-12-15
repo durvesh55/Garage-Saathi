@@ -1,34 +1,18 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import {
-  gstRate, hsnSac, idParam, isoDate, MAX_PRICE, MAX_QTY, optionalText, paging, paise, parse,
-  stateCode, text,
+  idParam, isoDate, MAX_PRICE, optionalText, paging, paise, parse, stateCode, text,
 } from '../../lib/validate.js';
 import { managers } from '../../middleware/auth.js';
+import { billUpiLink, qrSvg } from '../../lib/upi.js';
 import { listChanges } from './audit.js';
+import { lineSchema } from './line-schema.js';
 import {
   addPayment, cancelBill, createBill, deleteDraft, getBill, issueBill, listBills, updateBill,
 } from './service.js';
 import { sendOnWhatsApp, sendPdf } from './sharing.js';
 
 const id = z.number().int().positive();
-
-const lineSchema = (config) =>
-  z
-    .strictObject({
-      item_id: id.nullable().optional(),
-      type: z.enum(['part', 'labour']).optional(),
-      name: text().optional(),
-      hsn_sac: hsnSac.optional(),
-      unit: text(12).optional(),
-      qty: z.number().int().min(1, 'must be more than zero').max(MAX_QTY),
-      unit_price: paise.optional(),
-      gst_rate: gstRate(config).optional(),
-    })
-    .refine(
-      (line) => line.item_id || (line.type && line.name && line.unit_price !== undefined),
-      'needs an item_id, or a type, name and unit_price'
-    );
 
 const billSchema = (config) =>
   z.strictObject({
@@ -90,7 +74,13 @@ export function billRoutes({ db, config, sender }) {
     res.json({ bill: await cancelBill(db, req.ctx, idParam(req), reason) });
   });
   router.get('/:id/pdf', async (req, res) => {
-    await sendPdf(res, await getBill(db, req.ctx.garageId, idParam(req)));
+    await sendPdf(res, db, req.ctx.garageId, await getBill(db, req.ctx.garageId, idParam(req)));
+  });
+  router.get('/:id/upi', async (req, res) => {
+    const link = await billUpiLink(
+      db, req.ctx.garageId, await getBill(db, req.ctx.garageId, idParam(req))
+    );
+    res.json({ upi: link && { link, qr: await qrSvg(link) } });
   });
   router.post('/:id/whatsapp', managers, async (req, res) => {
     res.json(await sendOnWhatsApp(db, config, sender, req.ctx, idParam(req)));

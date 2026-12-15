@@ -23,6 +23,7 @@ export async function registerGarage(db, config, { garage_name, name, email, pas
     const [{ id: garage_id }] = await trx('garages')
       .insert({ name: garage_name, created_at: now() })
       .returning('id');
+    await trx('garages').where({ id: garage_id }).update({ org_id: garage_id });
     const [{ id }] = await trx('users')
       .insert({ garage_id, name, email, password_hash, role: 'owner', created_at: now() })
       .returning('id');
@@ -58,12 +59,30 @@ export async function createSession(db, config, userId) {
 
 export async function findSessionUser(db, token) {
   if (typeof token !== 'string' || !token) return undefined;
-  return db('sessions')
+  const user = await db('sessions')
     .join('users', 'users.id', 'sessions.user_id')
+    .join('garages as home', 'home.id', 'users.garage_id')
+    .leftJoin('garages as branch', 'branch.id', 'sessions.garage_id')
     .where({ token_hash: hashToken(token), 'users.active': true })
     .where('expires_at', '>', now())
-    .first('users.id', 'users.garage_id', 'users.role');
+    .first(
+      'users.id', 'users.role', 'users.garage_id as home_id', 'home.org_id as home_org',
+      'branch.id as branch_id', 'branch.org_id as branch_org'
+    );
+  if (!user) return undefined;
+  // Checked on every request, so someone who stops being an owner loses the other branches.
+  const visiting = user.role === 'owner' && user.branch_id && user.branch_org === user.home_org;
+  return {
+    id: user.id,
+    role: user.role,
+    home_garage_id: user.home_id,
+    garage_id: visiting ? user.branch_id : user.home_id,
+  };
 }
+
+/** Makes this session work in another branch. The caller checks it is allowed. */
+export const switchBranch = (db, token, garageId) =>
+  db('sessions').where({ token_hash: hashToken(token) }).update({ garage_id: garageId });
 
 export async function endSession(db, token) {
   if (typeof token === 'string') {

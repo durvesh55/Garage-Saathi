@@ -26,6 +26,10 @@ export const MAX_PRICE = 1_000_000_000; // 1 crore rupees
 export const MAX_QTY = 100_000_000; // 1 lakh units
 export const paise = z.number().int('must be a whole number of paise').min(0).max(MAX_PRICE);
 
+// Four characters at most keeps GS/26-27/00001 inside GST's 16 characters.
+export const billPrefix = z.string().trim().toUpperCase()
+  .regex(/^[A-Z0-9]{1,4}$/, 'must be 1 to 4 letters or digits');
+
 export const isoDate = z.string().refine(isRealDate, 'must be a date like 2026-12-31');
 
 export const mobile = z.string().transform((value, ctx) => {

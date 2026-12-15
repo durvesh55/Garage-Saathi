@@ -8,13 +8,13 @@ export const GSTIN = '27AAPFU0939F1ZV'; // Maharashtra
 let counter = 0;
 
 /** A fresh in-memory app for one test file. */
-export async function startApp({ mailer, ...overrides } = {}) {
+export async function startApp({ mailer, assistant, ...overrides } = {}) {
   const config = {
     ...loadConfig({}), bcryptRounds: 4, loginAttemptsPer15Min: 1000, resetRequestsPer15Min: 1000, ...overrides,
   };
   const db = createDb(':memory:');
   await db.migrate.latest();
-  return { app: createApp({ db, config, mailer }), db, config };
+  return { app: createApp({ db, config, mailer, assistant }), db, config };
 }
 
 /** Registers a garage with a GSTIN and returns its signed-in owner. */

@@ -35,13 +35,13 @@ export function priceBill({ garage, customer, supply_override, discount_type, di
 }
 
 /** Loads a row by ID. Deleted rows are fine only if the bill already used them. */
-async function loadReference(trx, garageId, table, id, alreadyUsed, field) {
+export async function loadReference(trx, garageId, table, id, alreadyUsed, field) {
   const row = await trx(table).where({ garage_id: garageId, id }).first();
   if (!row || (row.deleted_at && !alreadyUsed)) throw invalidField(field, 'not found');
   return row;
 }
 
-async function resolveLines(trx, garage, inputLines, existing) {
+export async function resolveLines(trx, garage, inputLines, existing) {
   const ids = inputLines.map((line) => line.item_id).filter(Boolean);
   const items = await trx('items').where({ garage_id: garage.id }).whereIn('id', ids);
   const onBill = new Set(existing?.lines.map((line) => line.item_id));

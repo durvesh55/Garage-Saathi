@@ -81,23 +81,28 @@ async function replaceLines(trx, garageId, billId, lines) {
   }
 }
 
-export async function createBill(db, ctx, input) {
-  return db.transaction(async (trx) => {
-    const draft = await buildDraft(trx, ctx.garageId, input);
-    const time = now();
-    const [{ id }] = await trx('bills')
-      .insert({
-        ...draft.bill,
-        garage_id: ctx.garageId,
-        created_by: ctx.userId,
-        created_at: time,
-        updated_at: time,
-      })
-      .returning('id');
-    await replaceLines(trx, ctx.garageId, id, draft.lines);
-    await logChange(trx, ctx, id, 'created', { grand_total: draft.bill.grand_total });
-    return getBill(trx, ctx.garageId, id);
-  });
+export const createBill = (db, ctx, input) =>
+  db.transaction((trx) => insertBill(trx, ctx, input));
+
+/**
+ * Creates a draft inside a transaction that the caller already has open. `source` is the
+ * job card it comes from, whose customer and parts may since have been deactivated.
+ */
+export async function insertBill(trx, ctx, input, source) {
+  const draft = await buildDraft(trx, ctx.garageId, input, source);
+  const time = now();
+  const [{ id }] = await trx('bills')
+    .insert({
+      ...draft.bill,
+      garage_id: ctx.garageId,
+      created_by: ctx.userId,
+      created_at: time,
+      updated_at: time,
+    })
+    .returning('id');
+  await replaceLines(trx, ctx.garageId, id, draft.lines);
+  await logChange(trx, ctx, id, 'created', { grand_total: draft.bill.grand_total });
+  return getBill(trx, ctx.garageId, id);
 }
 
 export async function updateBill(db, ctx, id, input) {

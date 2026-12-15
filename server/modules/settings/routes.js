@@ -1,13 +1,15 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { isUpiId } from '../../../shared/upi.js';
+import { invalidField } from '../../lib/errors.js';
 import {
-  gstin, gstRate, MAX_QTY, optionalText, parse, reconcileState, stateCode, text,
+  billPrefix, gstin, gstRate, MAX_QTY, optionalText, parse, reconcileState, stateCode, text,
 } from '../../lib/validate.js';
 import { ownerOnly } from '../../middleware/auth.js';
 
 const FIELDS = [
   'name', 'address', 'phone', 'gstin', 'state_code',
-  'default_gst_rate', 'low_stock_default', 'bill_prefix',
+  'default_gst_rate', 'low_stock_default', 'bill_prefix', 'upi_id',
 ];
 
 const settingsSchema = (config) =>
@@ -20,8 +22,9 @@ const settingsSchema = (config) =>
     state_code: stateCode.default(null),
     default_gst_rate: gstRate(config),
     low_stock_default: z.number().int().min(0).max(MAX_QTY),
-    // Four characters at most keeps GS/26-27/00001 inside GST's 16 characters.
-    bill_prefix: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,4}$/, 'must be 1 to 4 letters or digits'),
+    bill_prefix: billPrefix,
+    upi_id: z.string().trim().refine((id) => id === '' || isUpiId(id), 'must look like name@bank')
+      .transform((id) => id || null).nullable().default(null),
   });
 
 export function settingsRoutes({ db, config }) {
@@ -30,13 +33,17 @@ export function settingsRoutes({ db, config }) {
 
   const send = async (req, res) => {
     const settings = await db('garages').where({ id: req.ctx.garageId }).first(FIELDS);
-    res.json({ settings, gst_rates: config.gstRates });
+    res.json({ branch_id: req.ctx.garageId, settings, gst_rates: config.gstRates, ai_helper: config.aiHelper });
   };
 
   router.get('/', send);
   router.put('/', ownerOnly, async (req, res) => {
     const input = parse(schema, req.body);
     input.state_code = reconcileState(input);
+    const { org_id } = await db('garages').where({ id: req.ctx.garageId }).first('org_id');
+    const clash = await db('garages')
+      .where({ org_id, bill_prefix: input.bill_prefix }).whereNot({ id: req.ctx.garageId }).first('name');
+    if (clash) throw invalidField('bill_prefix', `is already used by ${clash.name}`);
     await db('garages').where({ id: req.ctx.garageId }).update(input);
     await send(req, res);
   });

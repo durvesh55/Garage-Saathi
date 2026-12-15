@@ -1,31 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import {
-  parsePercent, parseQty, parseRupees, percentText, qtyText, rupeesText,
-} from '../../../shared/decimal.js';
+import { parsePercent, parseRupees, percentText, rupeesText } from '../../../shared/decimal.js';
 import { calculateBill, taxTreatment } from '../../../shared/gst.js';
 import { stateName } from '../../../shared/states.js';
 import { IssueDialog } from '../components/bill-dialogs.jsx';
-import { CustomerDialog, StateSelect, VehicleDialog } from '../components/customer-form.jsx';
-import { SearchPicker } from '../components/search-picker.jsx';
+import { StateSelect } from '../components/customer-form.jsx';
 import { Totals } from '../components/totals.jsx';
 import { ErrorBox, Field, Loaded, notify, Page } from '../components/ui.jsx';
+import {
+  CustomerSection, LinesSection, loadCustomer, readLines, toFormLine,
+} from '../components/work-form.jsx';
 import { api } from '../lib/api.js';
-import { money, showPhone } from '../lib/format.js';
+import { money } from '../lib/format.js';
 import { useAction, useLoad, useSession } from '../lib/hooks.js';
 import { navigate, setLeaveGuard } from '../lib/router.js';
-
-let nextKey = 1;
-const toFormLine = (line) => ({
-  key: nextKey++,
-  item_id: line.item_id ?? null,
-  type: line.type,
-  name: line.name,
-  hsn_sac: line.hsn_sac ?? null,
-  unit: line.unit,
-  qty: qtyText(line.qty ?? 1000),
-  price: line.unit_price === null ? '' : rupeesText(line.unit_price),
-  gst_rate: line.gst_rate,
-});
 
 const EMPTY = {
   customer: null, vehicle_id: null, lines: [], discount_type: 'none', discount: '',
@@ -43,19 +30,8 @@ async function loadForm(id, customerId) {
     navigate(`/bills/${id}`, { replace: true });
     return null;
   }
-  // A customer deleted after the draft was made still shows from the bill's copy.
-  const customer = await api.get(`/customers/${bill.customer_id}`).then(
-    (res) => res.customer,
-    (error) => {
-      if (error.status !== 404) throw error;
-      return { ...bill.customer, id: bill.customer_id, vehicles: [] };
-    }
-  );
-  if (bill.vehicle_id && !customer.vehicles.some((v) => v.id === bill.vehicle_id)) {
-    customer.vehicles.push({ ...bill.vehicle, id: bill.vehicle_id });
-  }
   return {
-    customer,
+    customer: await loadCustomer(bill),
     vehicle_id: bill.vehicle_id,
     lines: bill.lines.map(toFormLine),
     discount_type: bill.discount_type,
@@ -80,18 +56,7 @@ export function BillEditor({ id, customerId }) {
 
 /** Turns typed text into API numbers, and lists what still needs fixing. */
 function readForm(form) {
-  const problems = {};
-  const lines = form.lines.map((line) => {
-    const qty = parseQty(line.qty);
-    const unit_price = parseRupees(line.price);
-    if (!qty) problems[`${line.key}.qty`] = 'Enter a quantity';
-    if (unit_price === null) problems[`${line.key}.price`] = 'Enter a price';
-    if (!line.name.trim()) problems[`${line.key}.name`] = 'Enter a name';
-    return {
-      item_id: line.item_id, type: line.type, name: line.name, hsn_sac: line.hsn_sac, unit: line.unit,
-      qty: qty ?? 0, unit_price: unit_price ?? 0, gst_rate: line.gst_rate,
-    };
-  });
+  const { problems, lines } = readLines(form.lines);
   const parseDiscount = form.discount_type === 'percent' ? parsePercent : parseRupees;
   let discount_value = form.discount_type === 'none' || !form.discount.trim() ? 0 : parseDiscount(form.discount);
   if (discount_value === null) {
@@ -102,14 +67,13 @@ function readForm(form) {
 }
 
 function Editor({ id, initial }) {
-  const { garage, gstRates, canManage } = useSession();
+  const { garage, canManage } = useSession();
   const [form, setForm] = useState(initial);
-  const [dialog, setDialog] = useState(null);
+  const [issuing, setIssuing] = useState(false);
   const [showProblems, setShowProblems] = useState(false);
   const billId = useRef(id); // set after the first save, so a retry never makes a second bill
   const set = (changes) => setForm((old) => ({ ...old, ...changes }));
-  const setLine = (key, changes) =>
-    setForm((old) => ({ ...old, lines: old.lines.map((l) => (l.key === key ? { ...l, ...changes } : l)) }));
+  const setLines = (update) => setForm((old) => ({ ...old, lines: update(old.lines) }));
 
   useEffect(() => () => setLeaveGuard(null), []);
 
@@ -151,7 +115,7 @@ function Editor({ id, initial }) {
   });
   const askToIssue = useAction(async () => {
     check(true);
-    setDialog({ kind: 'issue' });
+    setIssuing(true);
   });
 
   useEffect(() => {
@@ -160,97 +124,13 @@ function Editor({ id, initial }) {
     setLeaveGuard(form === initial ? null : 'Leave without saving this bill?');
   }, [form]);
 
-  const pickCustomer = (customer) => {
-    set({ customer, vehicle_id: customer.vehicles[0]?.id ?? null });
-    setDialog(null);
-  };
-  const addItem = (item) => {
-    const same = form.lines.find((l) => l.item_id === item.id);
-    const qty = same && parseQty(same.qty);
-    if (qty) setLine(same.key, { qty: qtyText(qty + 1000) });
-    else set({ lines: [...form.lines, toFormLine({ ...item, item_id: item.id, qty: 1000 })] });
-  };
-  const addOneOff = (name) =>
-    set({
-      lines: [...form.lines, toFormLine({
-        type: 'part', name, unit: 'pc', qty: 1000, unit_price: null, gst_rate: garage.default_gst_rate,
-      })],
-    });
-  const problem = (key) => (showProblems ? problems[key] : undefined);
-
   return (
     <div class="editor">
-      <section class="card pad">
-        <h2>Customer</h2>
-        {form.customer ? (
-          <>
-            <div class="section-head">
-              <div><strong>{form.customer.name}</strong><div class="sub">{showPhone(form.customer.whatsapp)}</div></div>
-              <button onClick={() => set({ customer: null, vehicle_id: null })}>Change</button>
-            </div>
-            <div class="row bottom">
-              <Field label="Vehicle">
-                <select
-                  value={form.vehicle_id ?? ''}
-                  onChange={(e) => set({ vehicle_id: Number(e.currentTarget.value) || null })}
-                >
-                  {form.customer.vehicles.map((v) => (
-                    <option key={v.id} value={v.id}>{[v.reg_no, v.make, v.model].filter(Boolean).join(' ')}</option>
-                  ))}
-                  <option value="">No vehicle</option>
-                </select>
-              </Field>
-              <button onClick={() => setDialog({ kind: 'vehicle' })}>Add vehicle</button>
-            </div>
-          </>
-        ) : (
-          <SearchPicker
-            label="Find customer" placeholder="Name, phone or vehicle number"
-            search={async (q) => (await api.get('/customers', { q, limit: 8 })).customers}
-            option={(c) => (
-              <><strong>{c.name}</strong>
-                <div class="sub">{[showPhone(c.whatsapp), ...c.vehicles.map((v) => v.reg_no)].join(' · ')}</div></>
-            )}
-            onPick={pickCustomer}
-            extra={{
-              label: (text) => (text ? `+ New customer “${text}”` : '+ New customer'),
-              onClick: (text) => setDialog({ kind: 'customer', text }),
-            }}
-          />
-        )}
-      </section>
-
-      <section class="card pad">
-        <h2>Parts and labour</h2>
-        <SearchPicker
-          label="Add from price book" placeholder="Search parts and labour"
-          search={async (q) => (await api.get('/items', { q, limit: 8 })).items}
-          option={(item) => (
-            <div class="section-head">
-              <div>
-                <strong>{item.name}</strong>
-                <div class="sub">{item.track_stock ? `${qtyText(item.stock_qty)} ${item.unit} in stock` : item.category}</div>
-              </div>
-              <span class="amount">{money(item.unit_price)}</span>
-            </div>
-          )}
-          onPick={addItem}
-          extra={{
-            label: (text) => (text ? `+ Add “${text}” to this bill only` : '+ Add an item to this bill only'),
-            onClick: addOneOff,
-          }}
-        />
-        {form.lines.map((line, i) => (
-          <Line
-            key={line.key} line={line} amounts={totals.lines[i]} gstApplied={tax.gst_applied}
-            rates={gstRates} problem={(field) => problem(`${line.key}.${field}`)}
-            onChange={(changes) => setLine(line.key, changes)}
-            onRemove={() => set({ lines: form.lines.filter((l) => l !== line) })}
-          />
-        ))}
-        {!form.lines.length && <p class="empty">Nothing added yet.</p>}
-      </section>
-
+      <CustomerSection form={form} set={set} />
+      <LinesSection
+        lines={form.lines} setLines={setLines} amounts={totals.lines} gstApplied={tax.gst_applied}
+        problem={(key) => (showProblems ? problems[key] : undefined)}
+      />
       <section class="card pad">
         <div class="row">
           <Field label="Discount">
@@ -293,60 +173,12 @@ function Editor({ id, initial }) {
         {canManage && <button class="primary" disabled={saveDraft.busy} onClick={() => askToIssue.run()}>Issue bill</button>}
       </footer>
 
-      {dialog?.kind === 'customer' && <CustomerDialog name={dialog.text} onClose={() => setDialog(null)} onSaved={pickCustomer} />}
-      {dialog?.kind === 'vehicle' && (
-        <VehicleDialog
-          customerId={form.customer.id} onClose={() => setDialog(null)}
-          onSaved={(vehicle) => {
-            set({ vehicle_id: vehicle.id, customer: { ...form.customer, vehicles: [...form.customer.vehicles, vehicle] } });
-            setDialog(null);
-          }}
-        />
-      )}
-      {dialog?.kind === 'issue' && (
+      {issuing && (
         <IssueDialog
-          bill={totals} save={save} onClose={() => setDialog(null)}
+          bill={totals} save={save} onClose={() => setIssuing(false)}
           onDone={(message, savedId) => { notify(message); navigate(`/bills/${savedId}`, { force: true }); }}
         />
       )}
-    </div>
-  );
-}
-
-function Line({ line, amounts, gstApplied, rates, problem, onChange, onRemove }) {
-  const input = (field) => ({
-    value: line[field],
-    onInput: (event) => onChange({ [field]: event.currentTarget.value }),
-  });
-  const options = rates.includes(line.gst_rate) ? rates : [...rates, line.gst_rate];
-  return (
-    <div class="line" role="group" aria-label={line.name || 'New line'}>
-      <div class="section-head">
-        {line.item_id ? <strong>{line.name}</strong> : (
-          <div class="row grow">
-            <Field label="Name" error={problem('name')}><input {...input('name')} /></Field>
-            <Field label="Type">
-              <select value={line.type} onChange={(e) => onChange({ type: e.currentTarget.value })}>
-                <option value="part">Part</option>
-                <option value="labour">Labour</option>
-              </select>
-            </Field>
-          </div>
-        )}
-        <button class="plain danger-text" aria-label={`Remove ${line.name || 'line'}`} onClick={onRemove}>Remove</button>
-      </div>
-      <div class="line-fields">
-        <Field label={`Qty (${line.unit})`} error={problem('qty')}><input inputmode="decimal" {...input('qty')} /></Field>
-        <Field label="Price (₹)" error={problem('price')}><input inputmode="decimal" {...input('price')} /></Field>
-        {gstApplied && (
-          <Field label="GST">
-            <select value={line.gst_rate} onChange={(e) => onChange({ gst_rate: Number(e.currentTarget.value) })}>
-              {options.map((rate) => <option key={rate} value={rate}>{percentText(rate)}%</option>)}
-            </select>
-          </Field>
-        )}
-        <div class="amount"><span class="sub">Amount</span>{money(amounts.gross)}</div>
-      </div>
     </div>
   );
 }

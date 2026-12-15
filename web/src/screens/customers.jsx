@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { CustomerDialog } from '../components/customer-form.jsx';
-import { Empty, Loaded, Page, Pager } from '../components/ui.jsx';
+import { Empty, Loaded, Page, Pager, Plate } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { showPhone } from '../lib/format.js';
 import { useDebounced, useLoad } from '../lib/hooks.js';
@@ -28,10 +28,9 @@ export function Customers() {
                 <li key={customer.id}>
                   <a class="grow" href={`#/customers/${customer.id}`}>
                     <strong>{customer.name}</strong>
-                    <div class="sub">
-                      {[showPhone(customer.whatsapp), ...customer.vehicles.map((v) => v.reg_no)].join(' · ')}
-                    </div>
+                    <div class="sub">{showPhone(customer.whatsapp)}</div>
                   </a>
+                  <div class="plates">{customer.vehicles.map((v) => <Plate key={v.id} regNo={v.reg_no} />)}</div>
                 </li>
               ))}
             </ul>

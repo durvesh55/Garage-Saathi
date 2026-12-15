@@ -69,6 +69,12 @@ function GarageForm() {
           <input {...bind(form, setForm, 'low')} inputmode="decimal" />
         </Field>
       </div>
+      <Field
+        label="UPI ID for payments" name="upi_id" error={error}
+        hint="Bills show a QR code that pays this ID. Scan one yourself first to check it is right."
+      >
+        <input {...bind(form, setForm, 'upi_id')} placeholder="yourgarage@okaxis" autocapitalize="none" spellcheck={false} />
+      </Field>
       <ErrorBox error={error} />
       <button class="primary" disabled={action.busy}>{action.busy ? 'Saving…' : 'Save settings'}</button>
     </ActionForm>

@@ -46,6 +46,7 @@ export function loadConfig(env = process.env) {
     gstRates: gstRates(env.GST_RATES || '0,5,12,18,28'),
     publicBaseUrl: baseUrl(env.PUBLIC_BASE_URL),
     mail: mailSettings(env),
+    aiHelper: env.AI_HELPER === 'true',
     whatsapp: {
       provider: env.WHATSAPP_PROVIDER || 'link',
       cloud: {
@@ -57,5 +58,7 @@ export function loadConfig(env = process.env) {
     bcryptRounds: 12,
     loginAttemptsPer15Min: 20,
     resetRequestsPer15Min: 5,
+    publicRequestsPer15Min: 200,
+    aiRequestsPer15Min: 40,
   };
 }

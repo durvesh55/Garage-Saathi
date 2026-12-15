@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { ActionForm, bind, ErrorBox, Field } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { useAction } from '../lib/hooks.js';
+import { Pitch } from './login.jsx';
 
 /** Opened from the one-time link in a password reset email. */
 export function ResetPassword({ token, onDone }) {
@@ -13,15 +14,15 @@ export function ResetPassword({ token, onDone }) {
   });
   if (done) {
     return (
-      <main class="login">
+      <Pitch>
         <h1>Password changed</h1>
         <p>You have been signed out everywhere. Sign in with your new password.</p>
         <button class="primary wide" onClick={onDone}>Sign in</button>
-      </main>
+      </Pitch>
     );
   }
   return (
-    <main class="login">
+    <Pitch>
       <h1>Choose a new password</h1>
       <ActionForm class="card" action={action}>
         <Field label="New password" name="password" error={action.error} hint="At least 8 characters">
@@ -33,6 +34,6 @@ export function ResetPassword({ token, onDone }) {
         </button>
       </ActionForm>
       <button class="plain" onClick={onDone}>Back to sign in</button>
-    </main>
+    </Pitch>
   );
 }

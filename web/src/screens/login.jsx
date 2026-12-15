@@ -4,10 +4,20 @@ import { api } from '../lib/api.js';
 import { useAction } from '../lib/hooks.js';
 
 const MODES = {
-  signin: { intro: 'Sign in to your garage.', submit: 'Sign in' },
-  register: { intro: 'Set up billing for your garage.', submit: 'Create garage' },
-  forgot: { intro: 'We will email you a link to choose a new password.', submit: 'Send link' },
+  signin: { title: 'Welcome back', intro: 'Sign in to your garage.', submit: 'Sign in' },
+  register: { title: 'Start your garage', intro: 'You can add staff and prices afterwards.', submit: 'Create garage' },
+  forgot: { title: 'Forgot your password?', intro: 'We will email you a link to choose a new password.', submit: 'Send link' },
 };
+
+export const Pitch = ({ children }) => (
+  <div class="login">
+    <div class="pitch">
+      <div class="sign">Garage<br />Saathi</div>
+      <p>Job cards, GST bills, UPI payments and stock for your garage, all from your phone.</p>
+    </div>
+    <main>{children}</main>
+  </div>
+);
 
 export function Login({ onSignedIn }) {
   const [mode, setMode] = useState('signin');
@@ -33,8 +43,8 @@ export function Login({ onSignedIn }) {
   };
 
   return (
-    <main class="login">
-      <h1>Garage Saathi</h1>
+    <Pitch>
+      <h1>{MODES[mode].title}</h1>
       {sentTo ? (
         <p role="status">
           If {sentTo} has an account, a link is on its way. It works for 60 minutes. Check your spam folder too.
@@ -82,6 +92,6 @@ export function Login({ onSignedIn }) {
       ) : (
         <button class="plain" onClick={switchTo('signin')}>Back to sign in</button>
       )}
-    </main>
+    </Pitch>
   );
 }
