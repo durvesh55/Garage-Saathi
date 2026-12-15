@@ -33,15 +33,50 @@ export async function registerGarage(db, config, { garage_name, name, email, pas
 
 let placeholderHash;
 
-export async function verifyLogin(db, config, { email, password }) {
+const LOG_DAYS = 90;
+const minutesFromNow = (minutes) => new Date(Date.now() + minutes * 60_000).toISOString();
+
+/** Notes a sign-in event, for the owner to look back on. Entries older than 90 days go. */
+export async function logAuth(db, { userId = null, email = null, event, ip = null }) {
+  await db('auth_log').insert({ user_id: userId, email, event, ip, created_at: now() });
+  if (event === 'login_ok') {
+    await db('auth_log').where('created_at', '<', minutesFromNow(-LOG_DAYS * 24 * 60)).delete();
+  }
+}
+
+async function recordFailure(db, config, user, email, ip) {
+  if (!user) return logAuth(db, { email, event: 'login_failed', ip });
+  await db('users').where({ id: user.id }).increment('failed_logins', 1);
+  const { failed_logins } = await db('users').where({ id: user.id }).first('failed_logins');
+  if (failed_logins < config.accountLockAfter) {
+    return logAuth(db, { userId: user.id, email, event: 'login_failed', ip });
+  }
+  // Locks the account for a while, whoever is trying, so guessing passwords gets slow.
+  await db('users').where({ id: user.id }).update({
+    failed_logins: 0, locked_until: minutesFromNow(config.accountLockMinutes),
+  });
+  return logAuth(db, { userId: user.id, email, event: 'locked', ip });
+}
+
+export async function verifyLogin(db, config, { email, password }, ip = null) {
   const user = await db('users').where({ email }).first();
+  if (user?.locked_until && user.locked_until > now()) {
+    throw new AppError(
+      429, 'account_locked', `Too many wrong passwords. Try again in ${config.accountLockMinutes} minutes.`
+    );
+  }
   // Compare against a placeholder for unknown emails, so response time does
   // not reveal which addresses have accounts.
   placeholderHash ??= await hashPassword(randomBytes(16).toString('hex'), config);
   const matches = await bcrypt.compare(password, user?.password_hash ?? placeholderHash);
   if (!user || !matches || !user.active) {
+    await recordFailure(db, config, user, email, ip);
     throw new AppError(401, 'bad_login', 'Email or password is incorrect');
   }
+  if (user.failed_logins || user.locked_until) {
+    await db('users').where({ id: user.id }).update({ failed_logins: 0, locked_until: null });
+  }
+  await logAuth(db, { userId: user.id, email, event: 'login_ok', ip });
   return user;
 }
 

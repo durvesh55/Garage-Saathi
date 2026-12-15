@@ -75,15 +75,21 @@ const REPORTS = {
   },
 };
 
+const MAX_DAYS = 400; // a financial year with room to spare
+
 function dateRange(query, defaultFrom) {
   const range = { from: query.from ?? defaultFrom(), to: query.to ?? istDate() };
   if (range.from > range.to) throw invalidField('from', 'must be on or before the end date');
+  // Only a start date typed in by the person is limited. The pending report starts long ago on its own.
+  if (query.from && (Date.parse(range.to) - Date.parse(range.from)) / 86_400_000 > MAX_DAYS) {
+    throw invalidField('from', `cannot be more than ${MAX_DAYS} days before the end date`);
+  }
   return range;
 }
 
-export function reportRoutes({ db }) {
+export function reportRoutes({ db, heavy }) {
   const router = Router();
-  router.use(managers);
+  router.use(managers, heavy);
 
   for (const [name, report] of Object.entries(REPORTS)) {
     router.get(`/${name}`, async (req, res) => {

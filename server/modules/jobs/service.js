@@ -1,5 +1,5 @@
-import { randomBytes } from 'node:crypto';
 import { conflict, invalid, invalidField, notFound } from '../../lib/errors.js';
+import { expiredLink, linkExpired, newToken, tokenForSending } from '../../lib/links.js';
 import { now, orderFrom, paginate, whereContains } from '../../lib/query.js';
 import { estimateMessage, readyMessage } from '../../whatsapp/message.js';
 import { loadReference, priceBill, resolveLines } from '../bills/draft.js';
@@ -143,7 +143,8 @@ export async function createJob(db, ctx, input) {
         ...toRow(job),
         garage_id: ctx.garageId,
         job_no: Number(last ?? 0) + 1,
-        public_token: randomBytes(24).toString('base64url'),
+        public_token: newToken(),
+        public_token_at: now(),
         created_by: ctx.userId,
         created_at: now(),
       })
@@ -163,7 +164,7 @@ export async function updateJob(db, ctx, id, input) {
       row.estimate_version = before.estimate_version + 1;
       row.estimate_status = 'none';
     }
-    await trx('jobs').where({ id }).update(row);
+    await trx('jobs').where({ id, garage_id: ctx.garageId }).update(row);
     await logEvent(trx, ctx.garageId, id, ctx.userId, 'updated');
     return getJob(trx, ctx.garageId, id);
   });
@@ -174,7 +175,7 @@ export async function setJobStatus(db, ctx, id, status) {
     const job = await getJob(trx, ctx.garageId, id, { lock: true });
     if (job.status !== status) {
       if (status === 'cancelled' && job.bill) throw conflict('This job has a bill. Cancel or delete the bill first.');
-      await trx('jobs').where({ id }).update({ status, updated_at: now() });
+      await trx('jobs').where({ id, garage_id: ctx.garageId }).update({ status, updated_at: now() });
       await logEvent(trx, ctx.garageId, id, ctx.userId, `status_${status}`);
     }
     return getJob(trx, ctx.garageId, id);
@@ -186,7 +187,7 @@ export async function recordDecision(db, ctx, id, decision) {
   return db.transaction(async (trx) => {
     const job = await getJob(trx, ctx.garageId, id, { lock: true });
     if (!job.lines.length) throw invalid('Add parts or labour to the estimate first');
-    await trx('jobs').where({ id }).update({ estimate_status: decision, updated_at: now() });
+    await trx('jobs').where({ id, garage_id: ctx.garageId }).update({ estimate_status: decision, updated_at: now() });
     await logEvent(trx, ctx.garageId, id, ctx.userId, `staff_${decision}`);
     return getJob(trx, ctx.garageId, id);
   });
@@ -211,7 +212,7 @@ export async function billJob(db, ctx, id) {
       notes: '',
       lines: job.lines,
     }, job);
-    await trx('jobs').where({ id }).update({ bill_id: bill.id, updated_at: now() });
+    await trx('jobs').where({ id, garage_id: ctx.garageId }).update({ bill_id: bill.id, updated_at: now() });
     await logEvent(trx, ctx.garageId, id, ctx.userId, 'billed');
     return bill;
   });
@@ -226,22 +227,25 @@ export async function messageCustomer(db, config, sender, ctx, id, kind) {
     text = readyMessage(job, garage);
   } else {
     if (!job.lines.length) throw invalid('Add parts or labour to the estimate first');
-    const { public_token } = await db('jobs').where({ id }).first('public_token');
+    const public_token = await tokenForSending(db, config, {
+      table: 'jobs', garageId: ctx.garageId, id, fallback: 'created_at',
+    });
     const url = config.publicBaseUrl && `${config.publicBaseUrl}/#/estimate/${public_token}`;
     text = estimateMessage(job, garage, url);
   }
   const result = await sender.send({ to: job.customer.whatsapp, text });
   if (kind === 'estimate' && job.estimate_status !== 'approved') {
-    await db('jobs').where({ id }).update({ estimate_status: 'sent', updated_at: now() });
+    await db('jobs').where({ id, garage_id: ctx.garageId }).update({ estimate_status: 'sent', updated_at: now() });
   }
   await logEvent(db, ctx.garageId, id, ctx.userId, `${kind}_sent`);
   return result;
 }
 
 /** What a customer sees when they open their estimate link. */
-export async function getPublicEstimate(db, token) {
+export async function getPublicEstimate(db, config, token) {
   const row = await db('jobs').where({ public_token: token }).first();
   if (!row || row.status === 'cancelled') throw notFound('Estimate');
+  if (linkExpired(config, row.public_token_at ?? row.created_at)) throw expiredLink();
   if (row.estimate_status === 'none') {
     throw conflict('The garage is changing this estimate. They will send you a new message.');
   }
@@ -260,9 +264,9 @@ export async function getPublicEstimate(db, token) {
   };
 }
 
-export async function decideEstimate(db, token, { decision, version }) {
+export async function decideEstimate(db, config, token, { decision, version }) {
   return db.transaction(async (trx) => {
-    await getPublicEstimate(trx, token);
+    await getPublicEstimate(trx, config, token);
     // The version check means nobody can approve a price they were not shown.
     const changed = await trx('jobs')
       .where({ public_token: token, estimate_status: 'sent', estimate_version: version })
@@ -270,6 +274,6 @@ export async function decideEstimate(db, token, { decision, version }) {
     if (!changed) throw conflict('This estimate has changed or was already answered. Please reload the page.');
     const { id, garage_id } = await trx('jobs').where({ public_token: token }).first('id', 'garage_id');
     await logEvent(trx, garage_id, id, null, `customer_${decision}`);
-    return getPublicEstimate(trx, token);
+    return getPublicEstimate(trx, config, token);
   });
 }

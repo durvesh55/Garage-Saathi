@@ -1,5 +1,6 @@
 import { istDate } from '../../../shared/dates.js';
 import { conflict, invalidField, notFound } from '../../lib/errors.js';
+import { tokenForSending } from '../../lib/links.js';
 import { now } from '../../lib/query.js';
 import { paymentReminderMessage, serviceReminderMessage } from '../../whatsapp/message.js';
 
@@ -117,7 +118,9 @@ export async function sendReminder(db, config, sender, ctx, { kind, bill_id }) {
     });
   } else {
     if (!UNPAID.includes(row.status)) throw conflict('This bill has nothing left to pay');
-    const { public_token } = await db('bills').where({ id: bill_id }).first('public_token');
+    const public_token = await tokenForSending(db, config, {
+      table: 'bills', garageId: ctx.garageId, id: bill_id, fallback: 'issued_at',
+    });
     const url = config.publicBaseUrl && `${config.publicBaseUrl}/#/bill/${public_token}`;
     text = paymentReminderMessage({
       customerName: row.customer_name, billNo: row.bill_no, billDate: row.bill_date,
@@ -140,7 +143,7 @@ export async function setNextService(trx, ctx, id, date, { getBill, logChange })
     throw invalidField('next_service_date', 'needs a vehicle on the bill');
   }
   if (bill.next_service_date === date) return bill;
-  await trx('bills').where({ id }).update({ next_service_date: date, updated_at: now() });
+  await trx('bills').where({ id, garage_id: ctx.garageId }).update({ next_service_date: date, updated_at: now() });
   await logChange(trx, ctx, id, 'updated', { next_service_date: { from: bill.next_service_date, to: date } });
   return getBill(trx, ctx.garageId, id);
 }

@@ -1,7 +1,5 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
-import { AppError } from '../../lib/errors.js';
 import { billUpiLink, qrSvg } from '../../lib/upi.js';
 import { parse } from '../../lib/validate.js';
 import { getBillByToken } from '../bills/sharing.js';
@@ -13,23 +11,16 @@ const decisionSchema = z.strictObject({
 });
 
 /** What customers can reach from their links, without signing in. */
-export function publicRoutes({ db, config }) {
+export function publicRoutes({ db, config, publicLimit }) {
   const router = Router();
   router.use((req, res, next) => {
     res.set({ 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' });
     next();
   });
-  router.use(rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: config.publicRequestsPer15Min,
-    standardHeaders: true,
-    legacyHeaders: false,
-    handler: (req, res, next) =>
-      next(new AppError(429, 'too_many_requests', 'Too many requests. Try again in a few minutes.')),
-  }));
+  router.use(publicLimit);
 
   router.get('/bills/:token', async (req, res) => {
-    const { garageId, bill } = await getBillByToken(db, req.params.token);
+    const { garageId, bill } = await getBillByToken(db, config, req.params.token);
     const link = await billUpiLink(db, garageId, bill);
     const { name, address, phone } = bill.garage;
     res.json({
@@ -52,11 +43,11 @@ export function publicRoutes({ db, config }) {
     });
   });
   router.get('/estimates/:token', async (req, res) => {
-    res.json({ estimate: await getPublicEstimate(db, req.params.token) });
+    res.json({ estimate: await getPublicEstimate(db, config, req.params.token) });
   });
   router.post('/estimates/:token', async (req, res) => {
     const input = parse(decisionSchema, req.body);
-    res.json({ estimate: await decideEstimate(db, req.params.token, input) });
+    res.json({ estimate: await decideEstimate(db, config, req.params.token, input) });
   });
   return router;
 }

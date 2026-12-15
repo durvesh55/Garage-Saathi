@@ -153,6 +153,25 @@ The repository is ready to deploy on Vercel for a demo. `vercel.json` publishes 
 
 Vercel functions have no permanent disk, so the demo garage is rebuilt in a temporary database whenever the function starts cold. That happens after a quiet spell, and the first page after it takes a few seconds. **Anything added during a demo is lost then**, and the app shows a banner saying so. Don't use this for a garage's real bills. For real use, run it on a host with a disk, as described under Going live.
 
+## Security
+
+What the app does to protect garages' data, and what to know when running it.
+
+- **Roles are checked on the server** for every request, and every record is filtered by garage. A test tries each route with another garage's IDs.
+- **Prices, totals and payments are worked out on the server.** The browser cannot send its own totals, statuses or garage ID, and odd quantities, prices and discounts are refused.
+- **Sign-in:** passwords need 10 characters and are not stored in plain text. Five wrong passwords in a row lock that account for 15 minutes, and Settings lists recent sign-ins, wrong passwords and locks for the owner. Sign-ups, sign-ins and reset emails are rate limited per visitor.
+- **Limits:** each signed-in person is limited to 300 requests a minute, and reports, exports and PDFs to 30. Reports cover at most 400 days. The customer links `/b/...` and `/api/public/...` share one limit per visitor.
+- **Requests from other websites** are refused for anything that changes data. Cookies are `HttpOnly` and `SameSite=Lax`, and `Secure` in production.
+- **Customer links** (bills and estimates) are long random tokens. Set `PUBLIC_LINK_DAYS` to make them expire, for example 180. Sending the message again gives the customer a new working link.
+- **Headers:** the server sends a strict Content Security Policy and other protective headers. On Vercel, `vercel.json` sends the same for the pages.
+
+Limits to know about:
+
+- Rate limits are counted in each server's memory, so they are per server. Running several servers needs a shared store such as Redis.
+- Registering with an email that is already taken says so. Hiding that needs email confirmation.
+- Demo mode (`DEMO_MODE=true`, used for the Vercel demo) loads accounts with a public password. The app refuses it with `DATABASE_URL`, in production, and on PostgreSQL.
+- Run `npm audit` now and then, and keep packages up to date.
+
 ## Going live
 
 Set `NODE_ENV=production` and serve the app over https, because sign-in cookies are then sent only over https. If it sits behind a proxy, set `TRUST_PROXY=1`. Back up the database file in `data/` regularly.

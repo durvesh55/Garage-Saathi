@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { invalid } from '../../lib/errors.js';
 import { now } from '../../lib/query.js';
-import { hashPassword, hashToken, revokeAccess } from './service.js';
+import { hashPassword, hashToken, logAuth, revokeAccess } from './service.js';
 
 const VALID_MINUTES = 60;
 const RESEND_MINUTES = 2; // stops someone flooding an inbox
@@ -47,7 +47,7 @@ export async function emailResetLink(db, config, mailer, email) {
   });
 }
 
-export async function resetPassword(db, config, { token, password }) {
+export async function resetPassword(db, config, { token, password }, ip = null) {
   const valid = (query) =>
     query('password_resets')
       .join('users', 'users.id', 'password_resets.user_id')
@@ -64,5 +64,6 @@ export async function resetPassword(db, config, { token, password }) {
     if (!user) throw reject();
     await trx('users').where({ id: user.id }).update({ password_hash });
     await revokeAccess(trx, user.id);
+    await logAuth(trx, { userId: user.id, event: 'password_reset', ip });
   });
 }

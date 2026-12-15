@@ -2,18 +2,12 @@
 // Vercel gives functions no permanent disk, so the data is rebuilt whenever the function starts
 // cold, and anything added during a demo is lost then. To keep real data, use a host with a disk.
 import { createApp } from '../server/app.js';
-import { loadConfig } from '../server/config.js';
+import { loadDemoConfig } from '../server/config.js';
 import { loadDemo } from '../server/db/demo.js';
 import { createDb } from '../server/db/index.js';
 
-const site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-const config = loadConfig({
-  TRUST_PROXY: '1', // Vercel sits in front, and rate limits need the visitor's address
-  PUBLIC_BASE_URL: site ? `https://${site}` : '',
-  DEMO_MODE: 'true',
-  ...process.env,
-  DATABASE_URL: process.env.DATABASE_URL || process.env.DEMO_DB || '/tmp/garage-demo.sqlite',
-});
+// Demo mode only runs on the temporary database. With DATABASE_URL set this is a real deployment.
+const config = loadDemoConfig(process.env);
 
 async function start() {
   const db = createDb(config.databaseUrl);

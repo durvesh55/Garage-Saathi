@@ -160,5 +160,5 @@ test('the provider comes from the environment, with the link as default', async 
 
 test('a public address must be complete', () => {
   assert.throws(() => loadConfig({ PUBLIC_BASE_URL: 'bills.example.com' }), /PUBLIC_BASE_URL/);
-  assert.equal(loadConfig({ PUBLIC_BASE_URL: `${BASE}/` }).publicBaseUrl, BASE);
+  assert.equal(loadConfig({ PUBLIC_BASE_URL: `${BASE}/`, NODE_ENV: 'production' }).publicBaseUrl, BASE);
 });

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { idParam, parse, text } from '../../lib/validate.js';
 import { ownerOnly } from '../../middleware/auth.js';
 import { email, password } from '../auth/routes.js';
-import { createUser, listUsers, updateUser } from './service.js';
+import { createUser, listSignIns, listUsers, updateUser } from './service.js';
 
 const role = z.enum(['owner', 'manager', 'technician']);
 const createSchema = z.strictObject({ name: text(), email, password, role });
@@ -17,6 +17,9 @@ export function userRoutes({ db, config }) {
 
   router.get('/', async (req, res) => {
     res.json({ users: await listUsers(db, req.ctx.garageId) });
+  });
+  router.get('/sign-ins', async (req, res) => {
+    res.json({ sign_ins: await listSignIns(db, req.ctx.garageId) });
   });
   router.post('/', async (req, res) => {
     const input = parse(createSchema, req.body);

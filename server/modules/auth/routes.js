@@ -10,12 +10,19 @@ import {
   createSession, endSession, registerGarage, SESSION_COOKIE, verifyLogin,
 } from './service.js';
 
+// Easy-to-guess passwords that are long enough to pass the length rule.
+const COMMON_PASSWORDS = new Set([
+  'password12', 'password123', 'password1234', '1234567890', '0123456789', 'qwertyuiop', 'qwerty12345',
+  'iloveyou123', 'admin12345', 'welcome123', 'letmein1234', 'abc1234567', 'garage1234', 'garagesaathi',
+]);
+
 export const email = z.string().trim().toLowerCase().pipe(z.email('must be a valid email'));
 export const password = z
   .string()
-  .min(8, 'must be at least 8 characters')
+  .min(10, 'must be at least 10 characters')
   // bcrypt ignores everything after 72 bytes.
-  .refine((value) => Buffer.byteLength(value) <= 72, 'is too long');
+  .refine((value) => Buffer.byteLength(value) <= 72, 'is too long')
+  .refine((value) => !COMMON_PASSWORDS.has(value.toLowerCase()) && new Set(value).size > 3, 'is too easy to guess');
 
 const registerSchema = z.strictObject({ garage_name: text(), name: text(), email, password });
 const forgotSchema = z.strictObject({ email });
@@ -36,6 +43,8 @@ export function authRoutes({ db, config, mailer }) {
   });
   const limiter = limit({ limit: config.loginAttemptsPer15Min, skipSuccessfulRequests: true });
   const forgotLimiter = limit({ limit: config.resetRequestsPer15Min });
+  // Counts every sign-up, successful or not, so one address cannot create garages in bulk.
+  const signupLimiter = limit({ limit: config.signupsPerHour, windowMs: 60 * 60 * 1000 });
 
   async function signIn(res, user, status) {
     const { token, expires } = await createSession(db, config, user.id);
@@ -43,7 +52,7 @@ export function authRoutes({ db, config, mailer }) {
     res.status(status).json({ user: await getUser(db, user.garage_id, user.id) });
   }
 
-  router.post('/register', limiter, async (req, res) => {
+  router.post('/register', limiter, signupLimiter, async (req, res) => {
     if (!config.allowSignup) {
       throw new AppError(403, 'signup_closed', 'New garage registration is closed');
     }
@@ -53,7 +62,7 @@ export function authRoutes({ db, config, mailer }) {
 
   router.post('/login', limiter, async (req, res) => {
     const input = parse(loginSchema, req.body);
-    await signIn(res, await verifyLogin(db, config, input), 200);
+    await signIn(res, await verifyLogin(db, config, input, req.ip), 200);
   });
 
   router.post('/forgot', forgotLimiter, async (req, res) => {
@@ -71,7 +80,7 @@ export function authRoutes({ db, config, mailer }) {
   });
 
   router.post('/reset', limiter, async (req, res) => {
-    await resetPassword(db, config, parse(resetSchema, req.body));
+    await resetPassword(db, config, parse(resetSchema, req.body), req.ip);
     res.status(204).end();
   });
 

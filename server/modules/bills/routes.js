@@ -43,7 +43,7 @@ const paymentSchema = z.strictObject({
 const nextServiceSchema = z.strictObject({ next_service_date: isoDate.nullable() });
 const cancelSchema = z.strictObject({ reason: text(300) });
 
-export function billRoutes({ db, config, sender }) {
+export function billRoutes({ db, config, sender, heavy }) {
   const router = Router();
   const schema = billSchema(config);
 
@@ -80,7 +80,7 @@ export function billRoutes({ db, config, sender }) {
     const { reason } = parse(cancelSchema, req.body);
     res.json({ bill: await cancelBill(db, req.ctx, idParam(req), reason) });
   });
-  router.get('/:id/pdf', async (req, res) => {
+  router.get('/:id/pdf', heavy, async (req, res) => {
     await sendPdf(res, db, req.ctx.garageId, await getBill(db, req.ctx.garageId, idParam(req)));
   });
   router.get('/:id/upi', async (req, res) => {

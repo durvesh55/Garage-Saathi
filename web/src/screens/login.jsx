@@ -88,7 +88,7 @@ export function Login({ start, onSignedIn }) {
               <input {...bind(form, setForm, 'email')} type="email" autocomplete="username" />
             </Field>
             {mode !== 'forgot' && (
-              <Field label="Password" name="password" error={error} hint={creating ? 'At least 8 characters' : null}>
+              <Field label="Password" name="password" error={error} hint={creating ? 'At least 10 characters' : null}>
                 <input
                   {...bind(form, setForm, 'password')} type="password"
                   autocomplete={creating ? 'new-password' : 'current-password'}

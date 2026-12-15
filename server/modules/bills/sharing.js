@@ -1,4 +1,5 @@
 import { conflict, notFound } from '../../lib/errors.js';
+import { expiredLink, linkExpired, tokenForSending } from '../../lib/links.js';
 import { billUpiLink } from '../../lib/upi.js';
 import { renderBillPdf } from '../../pdf/billPdf.js';
 import { billMessage } from '../../whatsapp/message.js';
@@ -6,9 +7,11 @@ import { logChange } from './audit.js';
 import { getBill } from './service.js';
 
 /** Finds a bill from the unguessable token in a customer's link. */
-export async function getBillByToken(db, token) {
-  const row = await db('bills').where({ public_token: token }).first('id', 'garage_id');
+export async function getBillByToken(db, config, token) {
+  const row = await db('bills').where({ public_token: token })
+    .first('id', 'garage_id', 'public_token_at', 'issued_at');
   if (!row) throw notFound('Bill');
+  if (linkExpired(config, row.public_token_at ?? row.issued_at)) throw expiredLink();
   const bill = await getBill(db, row.garage_id, row.id);
   if (bill.status === 'draft') throw notFound('Bill');
   return { garageId: row.garage_id, bill };
@@ -32,7 +35,9 @@ export async function sendOnWhatsApp(db, config, sender, ctx, id) {
   if (bill.status === 'draft') throw conflict('Issue the bill before sending it');
   if (bill.status === 'cancelled') throw conflict('This bill is cancelled');
 
-  const { public_token } = await db('bills').where({ id }).first('public_token');
+  const public_token = await tokenForSending(db, config, {
+    table: 'bills', garageId: ctx.garageId, id, fallback: 'issued_at',
+  });
   const url = config.publicBaseUrl && `${config.publicBaseUrl}/#/bill/${public_token}`;
   const result = await sender.send({
     to: bill.customer.whatsapp, text: billMessage(bill, url),

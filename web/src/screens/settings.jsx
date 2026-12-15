@@ -3,13 +3,14 @@ import { parseQty, percentText, qtyText } from '../../../shared/decimal.js';
 import { StateSelect } from '../components/customer-form.jsx';
 import { ActionForm, bind, ErrorBox, Field, FormDialog, Loaded, notify, Page } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
-import { ROLES } from '../lib/format.js';
+import { ROLES, showTime } from '../lib/format.js';
 import { needNumber, useAction, useLoad, useSession } from '../lib/hooks.js';
 
 export const Settings = () => (
   <Page title="Settings">
     <GarageForm />
     <Staff />
+    <SignIns />
   </Page>
 );
 
@@ -78,6 +79,38 @@ function GarageForm() {
       <ErrorBox error={error} />
       <button class="primary" disabled={action.busy}>{action.busy ? 'Saving…' : 'Save settings'}</button>
     </ActionForm>
+  );
+}
+
+const SIGN_IN_EVENTS = {
+  login_ok: 'Signed in',
+  login_failed: 'Wrong password',
+  locked: 'Locked after too many wrong passwords',
+  password_reset: 'Password changed with a reset link',
+};
+
+/** Lets the owner notice someone guessing a staff member's password. */
+function SignIns() {
+  const state = useLoad(() => api.get('/users/sign-ins'), []);
+  return (
+    <details class="card pad">
+      <summary>Recent sign-ins</summary>
+      <Loaded state={state}>
+        {({ sign_ins }) => sign_ins.length ? (
+          <ul class="list">
+            {sign_ins.map((entry) => (
+              <li key={entry.id}>
+                <div class="grow">
+                  {entry.name}
+                  <div class={entry.event === 'login_ok' ? 'sub' : 'sub bad'}>{SIGN_IN_EVENTS[entry.event]}{entry.ip && ` · ${entry.ip}`}</div>
+                </div>
+                <span class="sub">{showTime(entry.created_at)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p class="sub">Nothing yet.</p>}
+      </Loaded>
+    </details>
   );
 }
 
@@ -158,7 +191,7 @@ function StaffDialog({ member, isSelf, onClose, onSaved }) {
       )}
       <Field
         label={member ? 'New password (optional)' : 'Password'} name="password" error={error}
-        hint={member ? 'Changing it signs this person out everywhere.' : 'At least 8 characters'}
+        hint={member ? 'Changing it signs this person out everywhere.' : 'At least 10 characters'}
       >
         <input type="password" autocomplete="new-password" {...bind(form, setForm, 'password')} />
       </Field>

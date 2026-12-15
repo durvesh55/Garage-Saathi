@@ -10,7 +10,9 @@ let counter = 0;
 /** A fresh in-memory app for one test file. */
 export async function startApp({ mailer, assistant, ...overrides } = {}) {
   const config = {
-    ...loadConfig({}), bcryptRounds: 4, loginAttemptsPer15Min: 1000, resetRequestsPer15Min: 1000, ...overrides,
+    ...loadConfig({}), bcryptRounds: 4, loginAttemptsPer15Min: 1000, resetRequestsPer15Min: 1000,
+    signupsPerHour: 100_000, accountLockAfter: 100_000, apiRequestsPerMinute: 100_000,
+    heavyRequestsPerMinute: 100_000, ...overrides,
   };
   const db = createDb(':memory:');
   await db.migrate.latest();

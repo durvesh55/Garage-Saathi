@@ -1,7 +1,7 @@
-import { randomBytes } from 'node:crypto';
 import { financialYear, istDate } from '../../../shared/dates.js';
 import { formatRupees } from '../../../shared/money.js';
 import { conflict, invalid, invalidField, notFound } from '../../lib/errors.js';
+import { newToken } from '../../lib/links.js';
 import { now, orderFrom, paginate, whereContains } from '../../lib/query.js';
 import { deductForBill, returnForBill } from '../stock/service.js';
 import { diffBill, logChange } from './audit.js';
@@ -112,7 +112,7 @@ export async function updateBill(db, ctx, id, input) {
   return db.transaction(async (trx) => {
     const before = await getDraft(trx, ctx.garageId, id);
     const draft = await buildDraft(trx, ctx.garageId, input, before);
-    await trx('bills').where({ id }).update({ ...draft.bill, updated_at: now() });
+    await trx('bills').where({ id, garage_id: ctx.garageId }).update({ ...draft.bill, updated_at: now() });
     await replaceLines(trx, ctx.garageId, id, draft.lines);
     const after = await getBill(trx, ctx.garageId, id);
     const changes = diffBill(before, after);
@@ -128,7 +128,7 @@ export const setNextServiceDate = (db, ctx, id, date) =>
 export async function deleteDraft(db, ctx, id) {
   await db.transaction(async (trx) => {
     await getDraft(trx, ctx.garageId, id);
-    await trx('bills').where({ id }).update({ deleted_at: now() });
+    await trx('bills').where({ id, garage_id: ctx.garageId }).update({ deleted_at: now() });
     await logChange(trx, ctx, id, 'deleted');
   });
 }
@@ -139,14 +139,14 @@ export async function issueBill(db, ctx, id) {
     if (!draft.lines.length) throw invalid('Add at least one part or labour line first');
 
     const garage = await trx('garages').where({ id: ctx.garageId }).first();
-    const customer = await trx('customers').where({ id: draft.customer_id }).first();
+    const customer = await trx('customers').where({ id: draft.customer_id, garage_id: ctx.garageId }).first();
     const { totals, lines } = priceBill({ ...draft, garage, customer });
 
     const time = new Date();
     const bill_date = istDate(time);
     const financial_year = financialYear(bill_date);
     const bill_no = await nextBillNumber(trx, garage, financial_year);
-    await trx('bills').where({ id }).update({
+    await trx('bills').where({ id, garage_id: ctx.garageId }).update({
       ...totals,
       bill_no,
       financial_year,
@@ -155,7 +155,8 @@ export async function issueBill(db, ctx, id) {
       customer_name: customer.name,
       customer_snapshot: snapshotCustomer(customer),
       garage_snapshot: snapshotGarage(garage),
-      public_token: randomBytes(24).toString('base64url'),
+      public_token: newToken(),
+      public_token_at: time.toISOString(),
       issued_at: time.toISOString(),
       updated_at: time.toISOString(),
     });
@@ -192,7 +193,7 @@ export async function addPayment(db, ctx, id, { amount, method, paid_date }) {
     });
     const status = amount === bill.balance ? 'paid' : 'partially_paid';
     await trx('bills')
-      .where({ id })
+      .where({ id, garage_id: ctx.garageId })
       .update({ paid_total: bill.paid_total + amount, status, updated_at: time });
     await logChange(trx, ctx, id, 'payment_added', {
       amount, method, status: { from: bill.status, to: status },
@@ -209,8 +210,8 @@ export async function cancelBill(db, ctx, id, reason) {
     if (bill.status === 'cancelled') throw conflict('This bill is already cancelled');
 
     const time = now();
-    await trx('payments').where({ bill_id: id, voided_at: null }).update({ voided_at: time });
-    await trx('bills').where({ id }).update({
+    await trx('payments').where({ garage_id: ctx.garageId, bill_id: id, voided_at: null }).update({ voided_at: time });
+    await trx('bills').where({ id, garage_id: ctx.garageId }).update({
       status: 'cancelled', cancel_reason: reason, cancelled_at: time, paid_total: 0, updated_at: time,
     });
     await returnForBill(trx, ctx, id);

@@ -5,6 +5,8 @@ import helmet from 'helmet';
 import { PASSWORD } from './db/demo.js';
 import { createMailer } from './lib/mailer.js';
 import { requireUser } from './middleware/auth.js';
+import { apiLimiter, heavyLimiter, publicLimiter } from './middleware/limits.js';
+import { sameOriginOnly } from './middleware/origin.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { createAssistant } from './modules/assistant/service.js';
 import { assistantRoutes } from './modules/assistant/routes.js';
@@ -39,32 +41,35 @@ export function createApp({
   }));
   app.use(express.json({ limit: '200kb' }));
   app.use(cookieParser());
+  app.use('/api', sameOriginOnly(config));
 
   // In demo mode the sign-in page offers the demo owner's login.
   const demo = config.demo ? { email: 'owner@example.com', password: PASSWORD } : null;
   app.get('/api/health', (req, res) => res.json({ ok: true, demo }));
   app.use('/api/auth', authRoutes({ db, config, mailer }));
 
-  app.use('/api/public', publicRoutes({ db, config }));
+  const publicLimit = publicLimiter(config); // one count for every link customers open
+  app.use('/api/public', publicRoutes({ db, config, publicLimit }));
 
-  const signedIn = requireUser(db);
-  app.use('/api/users', signedIn, userRoutes({ db, config }));
-  app.use('/api/settings', signedIn, settingsRoutes({ db, config }));
-  app.use('/api/items', signedIn, itemRoutes({ db, config }));
-  app.use('/api/customers', signedIn, customerRoutes({ db }));
-  app.use('/api/vehicles', signedIn, vehicleRoutes({ db }));
-  app.use('/api/bills', signedIn, billRoutes({ db, config, sender }));
-  app.use('/api/jobs', signedIn, jobRoutes({ db, config, sender }));
-  app.use('/api/branches', signedIn, branchRoutes({ db }));
-  app.use('/api/assistant', signedIn, assistantRoutes({ db, config, assistant }));
-  app.use('/api/dashboard', signedIn, dashboardRoutes({ db }));
-  app.use('/api/reminders', signedIn, reminderRoutes({ db, config, sender }));
-  app.use('/api/reports', signedIn, reportRoutes({ db }));
+  const signedIn = [requireUser(db), apiLimiter(config)];
+  const heavy = heavyLimiter(config);
+  app.use('/api/users', ...signedIn, userRoutes({ db, config }));
+  app.use('/api/settings', ...signedIn, settingsRoutes({ db, config }));
+  app.use('/api/items', ...signedIn, itemRoutes({ db, config }));
+  app.use('/api/customers', ...signedIn, customerRoutes({ db }));
+  app.use('/api/vehicles', ...signedIn, vehicleRoutes({ db }));
+  app.use('/api/bills', ...signedIn, billRoutes({ db, config, sender, heavy }));
+  app.use('/api/jobs', ...signedIn, jobRoutes({ db, config, sender }));
+  app.use('/api/branches', ...signedIn, branchRoutes({ db }));
+  app.use('/api/assistant', ...signedIn, assistantRoutes({ db, config, assistant }));
+  app.use('/api/dashboard', ...signedIn, dashboardRoutes({ db }));
+  app.use('/api/reminders', ...signedIn, reminderRoutes({ db, config, sender }));
+  app.use('/api/reports', ...signedIn, reportRoutes({ db, heavy }));
 
   // The link customers get, which works without signing in.
-  app.get('/b/:token', async (req, res) => {
+  app.get('/b/:token', publicLimit, async (req, res) => {
     res.set('X-Robots-Tag', 'noindex');
-    const { garageId, bill } = await getBillByToken(db, req.params.token);
+    const { garageId, bill } = await getBillByToken(db, config, req.params.token);
     await sendPdf(res, db, garageId, bill);
   });
   app.use('/assets', express.static(`${WEB_DIST}/assets`, { immutable: true, maxAge: '1y' }));

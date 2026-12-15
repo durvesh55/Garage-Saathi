@@ -34,6 +34,9 @@ const ITEMS = [
 
 /** Returns false when the demo garage is already there, so it can be called on every start. */
 export async function loadDemo(db, config, { history = false } = {}) {
+  // The demo owner's password is public, so these accounts must never reach a production system.
+  if (config.production && !config.demo) throw new Error('Refusing to load demo accounts into a production system');
+  if (/^postgres/.test(config.databaseUrl ?? '')) throw new Error('Refusing to load demo accounts into PostgreSQL');
   if (await db('users').where({ email: 'owner@example.com' }).first()) return false;
 
   const owner = await registerGarage(db, config, {

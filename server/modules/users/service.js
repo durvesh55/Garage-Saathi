@@ -9,6 +9,16 @@ export async function listUsers(db, garageId) {
   return (await db('users').where({ garage_id: garageId }).orderBy('name').select(FIELDS)).map(toUser);
 }
 
+/** The latest sign-in events of this garage's staff, newest first. */
+export async function listSignIns(db, garageId) {
+  return db('auth_log')
+    .join('users', 'users.id', 'auth_log.user_id')
+    .where('users.garage_id', garageId)
+    .orderBy('auth_log.id', 'desc')
+    .limit(50)
+    .select('auth_log.id', 'auth_log.event', 'auth_log.ip', 'auth_log.created_at', 'users.name', 'users.email');
+}
+
 export async function getUser(db, garageId, id) {
   const row = await db('users').where({ garage_id: garageId, id }).first(FIELDS);
   if (!row) throw notFound('User');
