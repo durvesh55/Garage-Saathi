@@ -1,20 +1,34 @@
 import homePhone from '../assets/home-phone.webp';
+import homePhoneDark from '../assets/home-phone-dark.webp';
 import homeWide from '../assets/home-wide.webp';
+import homeWideDark from '../assets/home-wide-dark.webp';
 import jobsPhone from '../assets/jobs-phone.webp';
+import jobsPhoneDark from '../assets/jobs-phone-dark.webp';
+import { useTheme } from '../lib/theme.js';
 
-// Real pictures of the app with sample data. Retake them when the screens change.
+// Real pictures of the app with sample data, in both colour schemes.
+// Retake them with the steps in the README when the screens change.
 
-export const Browser = () => (
-  <div class="browser">
-    <img src={homeWide} width="1280" height="800" alt="The Garage Saathi home screen with today’s billing, a 14-day chart and recent bills" />
-  </div>
-);
+export function Browser() {
+  const [theme] = useTheme();
+  return (
+    <div class="browser">
+      <img
+        src={theme === 'dark' ? homeWideDark : homeWide} width="1280" height="800"
+        alt="The Garage Saathi home screen with today’s billing, a 14-day chart and recent bills"
+      />
+    </div>
+  );
+}
 
+// light picture, dark picture, description
 const PHONES = {
-  home: [homePhone, 'Home on a phone, with shortcuts and the money billed and collected'],
-  jobs: [jobsPhone, 'The job list on a phone, with the status of each vehicle'],
+  home: [homePhone, homePhoneDark, 'Home on a phone, with shortcuts and the money billed and collected'],
+  jobs: [jobsPhone, jobsPhoneDark, 'The job list on a phone, with the status of each vehicle'],
 };
 
-export const Phone = ({ show }) => (
-  <div class="handset"><img src={PHONES[show][0]} width="390" height="800" alt={PHONES[show][1]} /></div>
-);
+export function Phone({ show }) {
+  const [theme] = useTheme();
+  const [light, dark, alt] = PHONES[show];
+  return <div class="handset"><img src={theme === 'dark' ? dark : light} width="390" height="800" alt={alt} /></div>;
+}

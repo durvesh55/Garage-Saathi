@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { istDate } from '../../../shared/dates.js';
 import { parsePercent, parseRupees, percentText, rupeesText } from '../../../shared/decimal.js';
 import { calculateBill, taxTreatment } from '../../../shared/gst.js';
 import { stateName } from '../../../shared/states.js';
 import { IssueDialog } from '../components/bill-dialogs.jsx';
 import { StateSelect } from '../components/customer-form.jsx';
+import { MonthPresets } from '../components/month-presets.jsx';
 import { Totals } from '../components/totals.jsx';
 import { ErrorBox, Field, Loaded, notify, Page } from '../components/ui.jsx';
 import {
@@ -16,7 +18,7 @@ import { navigate, setLeaveGuard } from '../lib/router.js';
 
 const EMPTY = {
   customer: null, vehicle_id: null, lines: [], discount_type: 'none', discount: '',
-  supply_override: '', notes: '',
+  supply_override: '', notes: '', next_service: '',
 };
 
 async function loadForm(id, customerId) {
@@ -41,6 +43,7 @@ async function loadForm(id, customerId) {
       : '',
     supply_override: bill.supply_override ?? '',
     notes: bill.notes,
+    next_service: bill.next_service_date ?? '',
   };
 }
 
@@ -94,6 +97,7 @@ function Editor({ id, initial }) {
     const body = {
       customer_id: form.customer.id, vehicle_id: form.vehicle_id,
       supply_override: form.supply_override, notes: form.notes, discount_type, discount_value, lines,
+      next_service_date: form.vehicle_id && form.next_service ? form.next_service : null,
     };
     const { bill } = billId.current
       ? await api.put(`/bills/${billId.current}`, body)
@@ -154,6 +158,17 @@ function Editor({ id, initial }) {
         <Field label="Note on the bill (optional)">
           <textarea rows="2" value={form.notes} onInput={(e) => set({ notes: e.currentTarget.value })} />
         </Field>
+        {form.vehicle_id && (
+          <div class="stack tight">
+            <Field label="Next service due (optional)" hint="The vehicle is listed under Reminders as this date gets near.">
+              <input
+                type="date" min={istDate()} value={form.next_service}
+                onInput={(e) => set({ next_service: e.currentTarget.value })}
+              />
+            </Field>
+            <MonthPresets onPick={(next_service) => set({ next_service })} />
+          </div>
+        )}
         {tax.gst_applied && (
           <details open={Boolean(form.supply_override)}>
             <summary>Taxed in {stateName(tax.place_of_supply)} ({tax.inter_state ? 'IGST' : 'CGST + SGST'})</summary>

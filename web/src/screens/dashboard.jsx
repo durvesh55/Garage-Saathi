@@ -15,7 +15,7 @@ const STAGE_COLOUR = { open: 4, in_progress: 1, ready: 3 };
 const SHORTCUTS = [
   ['#/jobs/new', 'plus', '', 'New job card'],
   ['#/bills/new', 'bill', '', 'New bill'],
-  ['#/reports?show=pending', 'wallet', 'warm', 'Payments due'],
+  ['#/reminders', 'bell', 'warm', 'Reminders'],
   ['#/items', 'part', 'good', 'Prices and stock'],
 ];
 
@@ -49,6 +49,24 @@ function Change({ now, before }) {
     <dd class="sub">
       <span class={percent < 0 ? 'bad' : undefined}>{percent < 0 ? '▼' : '▲'} {Math.abs(percent)}%</span> compared with the same days last month
     </dd>
+  );
+}
+
+function Reminders({ counts: { service, unpaid } }) {
+  if (!service && !unpaid) return null;
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  return (
+    <section class="card pad">
+      <div class="section-head"><h2>Reminders</h2><a href="#/reminders">See all</a></div>
+      <ul class="list">
+        {service > 0 && (
+          <li><a class="grow" href="#/reminders">{plural(service, 'vehicle is', 'vehicles are')} due for service</a></li>
+        )}
+        {unpaid > 0 && (
+          <li><a class="grow" href="#/reminders?show=unpaid">{plural(unpaid, 'bill is', 'bills are')} still unpaid</a></li>
+        )}
+      </ul>
+    </section>
   );
 }
 
@@ -107,6 +125,7 @@ function Figures({ data }) {
             <h2>Top parts this month</h2>
             {data.top_parts.length ? <RankBars rows={data.top_parts} /> : <p class="sub">No parts billed yet this month.</p>}
           </section>
+          <Reminders counts={data.reminders} />
           {data.low_stock.length > 0 && (
             <section class="card pad">
               <div class="section-head"><h2>Low stock</h2><a href="#/items">Price book</a></div>

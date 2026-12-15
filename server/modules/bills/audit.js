@@ -2,7 +2,7 @@ import { now } from '../../lib/query.js';
 
 const TRACKED = [
   'customer_name', 'vehicle_reg_no', 'place_of_supply', 'discount_type', 'discount_value',
-  'notes', 'grand_total',
+  'notes', 'next_service_date', 'grand_total',
 ];
 const summarise = (line) => ({
   name: line.name, qty: line.qty, unit_price: line.unit_price, gst_rate: line.gst_rate,

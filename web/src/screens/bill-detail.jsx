@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import {
-  CancelDialog, DeleteDraftDialog, IssueDialog, PaymentDialog,
+  CancelDialog, DeleteDraftDialog, IssueDialog, PaymentDialog, ServiceDateDialog,
 } from '../components/bill-dialogs.jsx';
 import { ChangeLog } from '../components/change-log.jsx';
 import { Totals } from '../components/totals.jsx';
@@ -12,7 +12,7 @@ import { api } from '../lib/api.js';
 import { METHODS, money, showDate, showPhone } from '../lib/format.js';
 import { useLoad, useSession } from '../lib/hooks.js';
 
-const DIALOGS = { pay: PaymentDialog, issue: IssueDialog, cancel: CancelDialog, delete: DeleteDraftDialog };
+const DIALOGS = { service: ServiceDateDialog, pay: PaymentDialog, issue: IssueDialog, cancel: CancelDialog, delete: DeleteDraftDialog };
 
 export function BillDetail({ id }) {
   const { canManage } = useSession();
@@ -54,6 +54,21 @@ export function BillDetail({ id }) {
               </section>
               {canPay && <Upi bill={bill} />}
               {!isDraft && <Payments bill={bill} />}
+              {bill.vehicle_id && bill.status !== 'cancelled' && (
+                <section class="card pad">
+                  <div class="section-head">
+                    <div>
+                      <h2>Next service</h2>
+                      <p class="sub">
+                        {bill.next_service_date ? showDate(bill.next_service_date) : 'No reminder set'}
+                      </p>
+                    </div>
+                    {canManage && !isDraft && (
+                      <button onClick={() => setDialog('service')}>{bill.next_service_date ? 'Change' : 'Set date'}</button>
+                    )}
+                  </div>
+                </section>
+              )}
               {canManage && <ChangeLog id={id} version={state.data} />}
               <div class="actions">
                 {isDraft && <button class="danger-text" onClick={() => setDialog('delete')}>Delete draft</button>}

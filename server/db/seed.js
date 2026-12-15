@@ -1,7 +1,7 @@
 // Loads a demo garage through the same services the API uses. Add --history for
 // six weeks of sample bills, which fills the charts.
 import 'dotenv/config';
-import { istDate } from '../../shared/dates.js';
+import { addMonths, istDate } from '../../shared/dates.js';
 import { gstinCheckDigit } from '../../shared/gstin.js';
 import { loadConfig } from '../config.js';
 import { registerGarage } from '../modules/auth/service.js';
@@ -88,6 +88,7 @@ async function seed() {
     discount_type: 'percent',
     discount_value: 500,
     notes: 'Next service due in 6 months',
+    next_service_date: addMonths(istDate(), 6),
     lines: [
       { item_id: idOf('Engine oil 10W-30'), qty: 3500 },
       { item_id: idOf('Oil filter'), qty: 1000 },
@@ -124,6 +125,30 @@ async function seed() {
     { complaint: 'Wipers leaving streaks', lines: [part('Wiper blade pair')] }, 'ready');
 }
 
+/** Customers whose service date is near or past, or whose bill is still unpaid. */
+async function addReminders(ctx, idOf) {
+  const day = (offset) => istDate(new Date(Date.now() + offset * 86_400_000));
+  const cases = [
+    // name, whatsapp, vehicle, billed days ago, service due in days, paid in full
+    ['Anita Mehra', '919999999995', { reg_no: 'MH12PQ4411', make: 'Maruti', model: 'Baleno' }, 175, -4, true],
+    ['Vikram Joshi', '919999999994', { reg_no: 'MH14RT2208', make: 'Hyundai', model: 'Creta' }, 85, 6, true],
+    ['Farhan Qureshi', '919999999993', { reg_no: 'MH09XY7733', make: 'Honda', model: 'Activa' }, 9, 60, false],
+    ['Sunita Rao', '919999999992', { reg_no: 'MH12ZZ1020', make: 'Tata', model: 'Tiago' }, 20, 11, false],
+  ];
+  for (const [name, whatsapp, vehicle, billedDaysAgo, dueIn, paid] of cases) {
+    const owner = await createCustomer(db, ctx, { name, whatsapp, gstin: null, state_code: null, vehicles: [vehicle] });
+    const { id } = await createBill(db, ctx, {
+      customer_id: owner.id, vehicle_id: owner.vehicles[0].id, supply_override: null,
+      discount_type: 'none', discount_value: 0, notes: '', next_service_date: day(dueIn),
+      lines: [{ item_id: idOf('General service'), qty: 1000 }, { item_id: idOf('Oil filter'), qty: 1000 }],
+    });
+    const { bill } = await issueBill(db, ctx, id);
+    if (paid) await addPayment(db, ctx, id, { amount: bill.grand_total, method: 'upi', paid_date: istDate() });
+    await db('bills').where({ id }).update({ bill_date: day(-billedDaysAgo) });
+    await db('payments').where({ bill_id: id }).update({ paid_date: day(-billedDaysAgo) });
+  }
+}
+
 async function addHistory(ctx, customer, idOf) {
   const jobs = [
     [['Engine oil 10W-30', 3500], ['Oil filter', 1000], ['General service', 1000]],
@@ -152,6 +177,7 @@ async function addHistory(ctx, customer, idOf) {
       await db('payments').where({ bill_id: id }).update({ paid_date: date });
     }
   }
+  await addReminders(ctx, idOf);
   // All that work would leave the demo shelves empty.
   const empty = await db('items').where({ garage_id: ctx.garageId }).where('stock_qty', '<', 0);
   for (const { id, stock_qty } of empty) {

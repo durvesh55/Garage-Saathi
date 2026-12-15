@@ -6,6 +6,7 @@ import { toSummary } from '../bills/service.js';
 import { countJobs } from '../jobs/service.js';
 import { dailyRevenue } from '../reports/service.js';
 import { listLowStock } from '../items/service.js';
+import { listReminders } from '../reminders/service.js';
 
 const TREND_DAYS = 14;
 const UNPAID = ['pending', 'partially_paid'];
@@ -49,6 +50,11 @@ async function monthBreakdown(db, garageId, monthStart) {
   return { payment_methods: largest(methods), top_parts: largest(items).slice(0, 5) };
 }
 
+async function reminderCounts(db, garageId) {
+  const { service, unpaid } = await listReminders(db, garageId);
+  return { service: service.length, unpaid: unpaid.length };
+}
+
 export function dashboardRoutes({ db }) {
   const router = Router();
 
@@ -76,6 +82,7 @@ export function dashboardRoutes({ db }) {
       trend: await trend(db, garageId),
       jobs: await countJobs(db, garageId),
       low_stock: await listLowStock(db, garageId),
+      reminders: await reminderCounts(db, garageId),
     });
   });
   return router;

@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 
 const KEY = 'gs-theme';
 const root = document.documentElement;
@@ -9,13 +9,20 @@ export function applyTheme() {
   root.dataset.theme = localStorage.getItem(KEY) ?? (systemDark() ? 'dark' : 'light');
 }
 
+const CHANGED = 'gs-theme';
+
 export function useTheme() {
   const [theme, setTheme] = useState(root.dataset.theme);
+  // Every part of the page that shows the theme hears about a change made elsewhere.
+  useEffect(() => {
+    const update = () => setTheme(root.dataset.theme);
+    window.addEventListener(CHANGED, update);
+    return () => window.removeEventListener(CHANGED, update);
+  }, []);
   const toggle = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem(KEY, next);
+    localStorage.setItem(KEY, theme === 'dark' ? 'light' : 'dark');
     applyTheme();
-    setTheme(next);
+    window.dispatchEvent(new Event(CHANGED));
   };
   return [theme, toggle];
 }

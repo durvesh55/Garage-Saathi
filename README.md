@@ -118,6 +118,19 @@ Set `WHATSAPP_PROVIDER` in `.env` and restart.
 | `link` (default) | Opens WhatsApp with the message ready. Needs no account |
 | `cloud` | For the WhatsApp Business Cloud API. It reads the `WHATSAPP_CLOUD_*` settings but **cannot send yet**. `server/whatsapp/cloudSender.js` explains what is left |
 
+## Front page pictures
+
+The public front page shows real screenshots of the app, in light and dark, in `web/src/assets` (`home-wide`, `home-phone`, `jobs-phone`, each with a `-dark` copy). When the screens change, seed a fresh database with `npm run db:seed -- --history`, start the server, sign in as the demo owner, and take 1280x800 and 390x800 screenshots of Home and Jobs in both colour schemes. Save them as WebP under the same names, then rebuild with `npm run build`.
+
+## Reminders
+
+Open **Reminders** (owners and managers). It has two lists:
+
+- **Service due.** Set "Next service due" on a bill, in the editor or later with **Set date** on the bill page. The vehicle appears 14 days before that date and stays until it has a newer bill. **Not needed** removes it.
+- **Unpaid bills.** Bills that still have money due after 3 days, oldest first. Recording the payment removes them.
+
+**Remind** opens WhatsApp with the message ready, like bills do, and the list then shows when the customer was last reminded. Nothing is sent by itself. The two timings are `UPCOMING_DAYS` and `UNPAID_AFTER_DAYS` in `server/modules/reminders/service.js`. `npm run db:seed -- --history` adds sample customers for both lists.
+
 ## Forgotten passwords
 
 **Forgot password?** on the sign-in screen emails a link that works once, for 60 minutes. To turn it on, set `SMTP_URL`, `MAIL_FROM` and `PUBLIC_BASE_URL` in `.env`.

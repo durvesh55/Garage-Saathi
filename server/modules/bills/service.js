@@ -6,6 +6,7 @@ import { now, orderFrom, paginate, whereContains } from '../../lib/query.js';
 import { deductForBill, returnForBill } from '../stock/service.js';
 import { diffBill, logChange } from './audit.js';
 import { buildDraft, priceBill, snapshotCustomer, snapshotGarage } from './draft.js';
+import { setNextService } from '../reminders/service.js';
 import { nextBillNumber } from './numbering.js';
 
 const balanceOf = (bill) => (bill.status === 'cancelled' ? 0 : bill.grand_total - bill.paid_total);
@@ -119,6 +120,9 @@ export async function updateBill(db, ctx, id, input) {
     return after;
   });
 }
+
+export const setNextServiceDate = (db, ctx, id, date) =>
+  db.transaction((trx) => setNextService(trx, ctx, id, date, { getBill, logChange }));
 
 /** Drafts have no bill number yet, so removing one leaves no gap. */
 export async function deleteDraft(db, ctx, id) {

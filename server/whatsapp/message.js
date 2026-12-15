@@ -34,6 +34,28 @@ export const billMessage = (bill, url) =>
     [url && `${bill.balance > 0 ? 'View and pay' : 'View'} your bill: ${url}`],
   ]);
 
+export const serviceReminderMessage = ({ customerName, regNo, dueDate, overdue, garage }) =>
+  compose([
+    [
+      `Hello ${customerName},`,
+      overdue
+        ? `Your vehicle ${regNo} was due for its service on ${showDate(dueDate)}.`
+        : `Your vehicle ${regNo} is due for its next service on ${showDate(dueDate)}.`,
+    ],
+    [`Please call or visit ${garage.name} to book a time.`],
+    [garage.address, garage.phone && `Phone: ${garage.phone}`],
+  ]);
+
+export const paymentReminderMessage = ({ customerName, billNo, billDate, balance, garage, url }) =>
+  compose([
+    [
+      `Hello ${customerName},`,
+      `A gentle reminder from ${garage.name}: ${formatRupees(balance)} is still pending on bill ${billNo} dated ${showDate(billDate)}.`,
+    ],
+    [url && `View and pay: ${url}`],
+    ['Please ignore this message if you have already paid.'],
+  ]);
+
 export const estimateMessage = (job, garage, url) =>
   compose([
     [`Hello ${job.customer_name},`, `Here is the estimate for ${job.vehicle_reg_no} from ${garage.name}.`],

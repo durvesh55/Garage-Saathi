@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { BranchDialog } from './components/branches.jsx';
-import { Icon, Logo } from './components/icons.jsx';
+import { Icon, Wordmark } from './components/icons.jsx';
 import { Dialog, Empty, ErrorBox, Page, Toast } from './components/ui.jsx';
 import { api, setSignedOutHandler } from './lib/api.js';
 import { Session } from './lib/hooks.js';
@@ -19,6 +19,7 @@ import { Landing } from './screens/landing.jsx';
 import { Login } from './screens/login.jsx';
 import { PriceBook } from './screens/price-book.jsx';
 import { PublicBill, PublicEstimate } from './screens/public.jsx';
+import { Reminders } from './screens/reminders.jsx';
 import { Reports } from './screens/reports.jsx';
 import { ResetPassword } from './screens/reset.jsx';
 import { Settings } from './screens/settings.jsx';
@@ -29,6 +30,7 @@ const NAV = [
   ['jobs', 'Jobs', 'wrench'],
   ['bills', 'Bills', 'bill'],
   ['customers', 'Customers', 'people'],
+  ['reminders', 'Reminders', 'bell', 'canManage'],
   ['items', 'Price book', 'tag'],
   ['reports', 'Reports', 'chart', 'canManage'],
   ['settings', 'Settings', 'gear', 'isOwner'],
@@ -51,6 +53,7 @@ function screenFor({ parts: [section, id, action], query }, session) {
   }
   if (section === 'customers') return id ? <CustomerDetail key={id} id={id} /> : <Customers />;
   if (section === 'items') return <PriceBook />;
+  if (section === 'reminders') return <Reminders show={query.get('show')} />;
   if (section === 'reports') return <Reports show={query.get('show')} />;
   if (section === 'settings') return <Settings />;
   return <Dashboard />;
@@ -153,7 +156,7 @@ function Shell({ route: { parts: [section, id, action] }, session, children }) {
   return (
     <div class={editing ? undefined : 'with-nav'}>
       <header class="topbar">
-        <a class="brand" href="#/"><Logo /><span class={session.isOwner ? 'wide-label' : undefined}>Garage Saathi</span></a>
+        <a class="brand" href="#/" aria-label="Garage Saathi, home"><Wordmark /></a>
         <nav aria-label="Main">{links.map(link)}</nav>
         {branch}
         <button class="wide-only" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>{themeIcon}</button>

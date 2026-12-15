@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { Icon, Logo } from '../components/icons.jsx';
+import { Icon, Wordmark } from '../components/icons.jsx';
 import { Browser, Phone } from '../components/screens.jsx';
+import { ThemeButton } from '../components/theme-button.jsx';
 
 // The public front page. Only list what the app really does.
 
@@ -75,12 +76,13 @@ export function Landing() {
   return (
     <div class="site" ref={page}>
       <header class="site-bar">
-        <a class="brand" href="#/"><Logo />Garage Saathi</a>
+        <a class="brand" href="#/" aria-label="Garage Saathi, home"><Wordmark /></a>
         <nav aria-label="On this page">
           <button class="plain" onClick={go('features')}>Features</button>
           <button class="plain" onClick={go('steps')}>How it works</button>
           <button class="plain" onClick={go('questions')}>Questions</button>
         </nav>
+        <ThemeButton />
         <a class="button plain" href="#/login">Sign in</a>
         <a class="button dark from-tablet" href="#/register">Start your garage</a>
       </header>
@@ -204,7 +206,7 @@ export function Landing() {
       <p class="wordmark" aria-hidden="true">Garage<span>Saathi</span></p>
       <footer class="site-foot">
         <div>
-          <span class="brand"><Logo />Garage Saathi</span>
+          <span class="brand" role="img" aria-label="Garage Saathi"><Wordmark /></span>
           <p class="sub">Job cards, GST bills and stock for auto garages.</p>
         </div>
         <nav aria-label="Features">

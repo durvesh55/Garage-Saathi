@@ -27,6 +27,10 @@
 .site :is(.button, button) { min-height: 44px; padding: 0 1.15rem; font-weight: 600; }
 .site-bar { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; gap: .25rem; height: 64px; padding: 0 max(1rem, calc(50% - 570px)); border-bottom: 1px solid var(--line); background: var(--card); }
 .site-bar nav, .site-bar .from-tablet { display: none; }
+.site-bar .theme-button { margin-left: auto; }
+.site-bar .theme-button + .button { margin-left: 0; }
+.pitch { position: relative; }
+.pitch .theme-button { position: absolute; top: 1rem; right: 1rem; }
 .site > main { display: block; max-width: none; padding: 0; }
 .site section { padding: 4rem max(1.1rem, calc(50% - 570px)); scroll-margin-top: 64px; }
 .site h2 { font-size: clamp(1.9rem, 4.6vw, 2.9rem); line-height: 1.08; font-weight: 700; letter-spacing: -.035em; text-wrap: balance; }

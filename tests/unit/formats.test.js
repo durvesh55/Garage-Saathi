@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { toCsv } from '../../server/modules/reports/csv.js';
-import { financialYear, isRealDate, istDate } from '../../shared/dates.js';
+import { addMonths, financialYear, isRealDate, istDate } from '../../shared/dates.js';
 import { isValidGstin } from '../../shared/gstin.js';
 import { normalizeIndianMobile } from '../../shared/phone.js';
 
@@ -22,6 +22,16 @@ test('checks the GSTIN format and check digit', () => {
   assert.ok(!isValidGstin('27AAPFU0939F1ZW'));
   assert.ok(!isValidGstin('99AAPFU0939F1ZV'));
   assert.ok(!isValidGstin('27AAPFU0939F1Z'));
+});
+
+test('adds months without spilling into the next one', () => {
+  assert.equal(addMonths('2026-12-15', 6), '2027-06-15');
+  assert.equal(addMonths('2026-08-31', 6), '2027-02-28');
+  assert.equal(addMonths('2028-08-31', 6), '2029-02-28');
+  assert.equal(addMonths('2027-01-31', 1), '2027-02-28');
+  assert.equal(addMonths('2026-11-30', 3), '2027-02-28');
+  assert.equal(addMonths('2026-12-15', 12), '2027-12-15');
+  assert.equal(addMonths('2026-12-15', 0), '2026-12-15');
 });
 
 test('uses the India date and an April financial year', () => {

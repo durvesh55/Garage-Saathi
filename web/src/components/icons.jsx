@@ -25,6 +25,7 @@ const PATHS = {
   swap: 'M8 10l4-4 4 4M8 14l4 4 4-4',
   send: 'M21 3L3 10.500l7 3.500 3.500 7zM10 14L21 3',
   spark: 'M12 3l2 6.500 6.500 2.500-6.500 2.500L12 21l-2-6.500L3.500 12 10 9.500z',
+  bell: 'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4',
   check: 'M5 12.500l4.500 4.500L19 7.500',
   arrow: 'M5 12h14M13 6l6 6-6 6',
   clock: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3.500 2',
@@ -41,3 +42,6 @@ export const Icon = ({ name }) => (
 );
 
 export const Logo = () => <img class="logo" src="/icon.svg" alt="" />;
+
+/** The name in two colours, used as the logo in headers. */
+export const Wordmark = () => <span class="logotype" aria-hidden="true">Garage<span>Saathi</span></span>;

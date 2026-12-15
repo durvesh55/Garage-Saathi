@@ -15,6 +15,7 @@ import { customerRoutes, vehicleRoutes } from './modules/customers/routes.js';
 import { dashboardRoutes } from './modules/dashboard/routes.js';
 import { itemRoutes } from './modules/items/routes.js';
 import { jobRoutes } from './modules/jobs/routes.js';
+import { reminderRoutes } from './modules/reminders/routes.js';
 import { publicRoutes } from './modules/public/routes.js';
 import { reportRoutes } from './modules/reports/routes.js';
 import { settingsRoutes } from './modules/settings/routes.js';
@@ -54,6 +55,7 @@ export function createApp({
   app.use('/api/branches', signedIn, branchRoutes({ db }));
   app.use('/api/assistant', signedIn, assistantRoutes({ db, config, assistant }));
   app.use('/api/dashboard', signedIn, dashboardRoutes({ db }));
+  app.use('/api/reminders', signedIn, reminderRoutes({ db, config, sender }));
   app.use('/api/reports', signedIn, reportRoutes({ db }));
 
   // The link customers get, which works without signing in.

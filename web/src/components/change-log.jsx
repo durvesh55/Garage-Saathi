@@ -1,6 +1,6 @@
 import { qtyText } from '../../../shared/decimal.js';
 import { api } from '../lib/api.js';
-import { METHODS, money, showTime, STATUS } from '../lib/format.js';
+import { METHODS, money, showDate, showTime, STATUS } from '../lib/format.js';
 import { useLoad } from '../lib/hooks.js';
 import { Loaded } from './ui.jsx';
 
@@ -16,6 +16,7 @@ const FIELDS = {
   place_of_supply: ['Place of supply'],
   discount_type: ['Discount type', (value) => DISCOUNTS[value]],
   notes: ['Note'],
+  next_service_date: ['Next service', showDate],
   bill_no: ['Number'],
   grand_total: ['Total', money],
   amount: ['Amount', money],

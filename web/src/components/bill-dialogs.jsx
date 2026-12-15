@@ -5,6 +5,7 @@ import { api } from '../lib/api.js';
 import { METHODS, money } from '../lib/format.js';
 import { needNumber, useAction } from '../lib/hooks.js';
 import { navigate } from '../lib/router.js';
+import { MonthPresets } from './month-presets.jsx';
 import { bind, Field, FormDialog, notify } from './ui.jsx';
 
 export function PaymentDialog({ bill, onClose, onDone }) {
@@ -31,6 +32,29 @@ export function PaymentDialog({ bill, onClose, onDone }) {
           <input {...bind(form, setForm, 'paid_date')} type="date" max={istDate()} />
         </Field>
       </div>
+    </FormDialog>
+  );
+}
+
+export function ServiceDateDialog({ bill, onClose, onDone }) {
+  const [date, setDate] = useState(bill.next_service_date ?? '');
+  const action = useAction(async () => {
+    await api.patch(`/bills/${bill.id}/next-service`, { next_service_date: date || null });
+    onDone(date ? 'Reminder date saved' : 'Reminder removed');
+  });
+  return (
+    <FormDialog
+      title="Next service" submit={date ? 'Save date' : 'Remove reminder'}
+      action={action} onClose={onClose}
+    >
+      <Field label="Service due on" name="next_service_date" error={action.error}>
+        <input type="date" value={date} onInput={(e) => setDate(e.currentTarget.value)} />
+      </Field>
+      <MonthPresets onPick={setDate} />
+      <p class="sub">
+        This vehicle shows under Reminders as the date gets near, until it comes back for a newer bill.
+        Clear the date to remove the reminder.
+      </p>
     </FormDialog>
   );
 }

@@ -84,6 +84,10 @@ export async function buildDraft(trx, garageId, input, existing) {
   }
 
   const { discount_type, discount_value, supply_override, notes } = input;
+  const next_service_date = input.next_service_date ?? null;
+  if (next_service_date && !vehicle) {
+    throw invalidField('next_service_date', 'needs a vehicle on the bill');
+  }
   const priced = priceBill({
     garage, customer, supply_override, discount_type, discount_value,
     lines: await resolveLines(trx, garage, input.lines, existing),
@@ -99,6 +103,7 @@ export async function buildDraft(trx, garageId, input, existing) {
       discount_type,
       discount_value,
       notes,
+      next_service_date,
       supply_override,
       ...priced.totals,
     },

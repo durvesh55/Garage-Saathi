@@ -122,6 +122,8 @@ details > .field + .field { margin-top: .75rem; }
   border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: .55rem; margin-right: auto; color: var(--ink); font-size: 1.2rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.logotype { color: #f0642a; font: 800 1.55rem/1 var(--display); letter-spacing: -.045em; }
+.logotype span { color: light-dark(#1d5fd1, #4f8df5); }
 .logo { flex: none; width: 30px; height: 30px; }
 .topbar nav { display: none; }
 .topbar button { padding: 0 .7rem; border-color: transparent; background: none; }
@@ -454,7 +456,7 @@ dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem;
   .pitch .browser { width: 130%; margin-top: 1rem; }
   .points { display: grid; }
 }
-@media (min-width: 960px) and (max-width: 1180px) { .topbar nav .icon, .topbar .wide-label { display: none; } }
+@media (min-width: 960px) and (max-width: 1180px) { .topbar nav .icon { display: none; } }
 /* With a mouse, controls can be smaller and text denser. */
 @media (min-width: 960px) and (pointer: fine) {
   :root { --control: 36px; font-size: 14px; }
@@ -464,3 +466,7 @@ dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem;
 @media (min-width: 1181px) { .two.roomy { grid-template-columns: minmax(0, 2.1fr) minmax(280px, 1fr); } }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Reminders: the due date reads differently on a phone row than in a table */
+.stack.tight { gap: .5rem; }
+@media (max-width: 759px) { .wide-only-cell { display: none; } }

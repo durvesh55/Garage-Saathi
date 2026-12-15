@@ -8,7 +8,7 @@ import { billUpiLink, qrSvg } from '../../lib/upi.js';
 import { listChanges } from './audit.js';
 import { lineSchema } from './line-schema.js';
 import {
-  addPayment, cancelBill, createBill, deleteDraft, getBill, issueBill, listBills, updateBill,
+  addPayment, cancelBill, createBill, deleteDraft, getBill, issueBill, listBills, setNextServiceDate, updateBill,
 } from './service.js';
 import { sendOnWhatsApp, sendPdf } from './sharing.js';
 
@@ -22,6 +22,7 @@ const billSchema = (config) =>
     discount_type: z.enum(['none', 'amount', 'percent']).default('none'),
     discount_value: paise.default(0),
     notes: optionalText(1000).default(''),
+    next_service_date: isoDate.nullable().default(null),
     lines: z.array(lineSchema(config)).max(200),
   });
 
@@ -39,6 +40,7 @@ const paymentSchema = z.strictObject({
   method: z.enum(['cash', 'upi', 'card', 'bank', 'other']),
   paid_date: isoDate.optional(),
 });
+const nextServiceSchema = z.strictObject({ next_service_date: isoDate.nullable() });
 const cancelSchema = z.strictObject({ reason: text(300) });
 
 export function billRoutes({ db, config, sender }) {
@@ -69,6 +71,10 @@ export function billRoutes({ db, config, sender }) {
   router.post('/:id/payments', managers, async (req, res) => {
     const input = parse(paymentSchema, req.body);
     res.status(201).json({ bill: await addPayment(db, req.ctx, idParam(req), input) });
+  });
+  router.patch('/:id/next-service', managers, async (req, res) => {
+    const { next_service_date } = parse(nextServiceSchema, req.body);
+    res.json({ bill: await setNextServiceDate(db, req.ctx, idParam(req), next_service_date) });
   });
   router.post('/:id/cancel', managers, async (req, res) => {
     const { reason } = parse(cancelSchema, req.body);
