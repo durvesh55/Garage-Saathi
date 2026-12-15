@@ -56,13 +56,34 @@ export const paymentReminderMessage = ({ customerName, billNo, billDate, balance
     ['Please ignore this message if you have already paid.'],
   ]);
 
-export const estimateMessage = (job, garage, url) =>
-  compose([
-    [`Hello ${job.customer_name},`, `Here is the estimate for ${job.vehicle_reg_no} from ${garage.name}.`],
-    itemList(job.lines),
-    [`*Estimated total: ${formatRupees(job.grand_total)}*`],
+const rs = (paise) => `${formatRupees(paise).replace('₹', 'Rs')} /-`;
+
+/** One line for each item with its amount, tax included, so the amounts add up to the total. */
+function pricedItems(lines) {
+  const items = lines.slice(0, MAX_ITEMS).map((line) => {
+    const many = line.type === 'part' && line.qty !== 1000;
+    return `${line.name}${many ? ` x ${qtyText(line.qty)} ${line.unit}` : ''}  *${rs(line.total)}*`;
+  });
+  if (lines.length > MAX_ITEMS) items.push(`and ${lines.length - MAX_ITEMS} more items`);
+  return items;
+}
+
+export const estimateMessage = (job, garage, url) => {
+  const vehicle = [job.vehicle?.make, job.vehicle?.model].filter(Boolean).join(' ');
+  return compose([
+    [
+      `Dear ${job.customer_name}, Message from`,
+      `*${garage.name}*`,
+      garage.phone && `*${garage.phone}*`,
+      'Jobcard is created for your vehicle',
+      vehicle && `*${vehicle}*`,
+      `*Veh. No: ${job.vehicle_reg_no}*`,
+      ...pricedItems(job.lines),
+      `*Estimate Total: ${rs(job.grand_total)}*`,
+    ],
     [url ? `See the details and approve: ${url}` : 'Please reply YES to approve, and we will start the work.'],
   ]);
+};
 
 export const readyMessage = (job, garage) =>
   compose([
