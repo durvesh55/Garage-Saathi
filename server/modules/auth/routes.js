@@ -1,0 +1,65 @@
+import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { z } from 'zod';
+import { AppError } from '../../lib/errors.js';
+import { parse, text } from '../../lib/validate.js';
+import { requireUser } from '../../middleware/auth.js';
+import { getUser } from '../users/service.js';
+import {
+  createSession, endSession, registerGarage, SESSION_COOKIE, verifyLogin,
+} from './service.js';
+
+export const email = z.string().trim().toLowerCase().pipe(z.email('must be a valid email'));
+export const password = z
+  .string()
+  .min(8, 'must be at least 8 characters')
+  // bcrypt ignores everything after 72 bytes.
+  .refine((value) => Buffer.byteLength(value) <= 72, 'is too long');
+
+const registerSchema = z.strictObject({ garage_name: text(), name: text(), email, password });
+const loginSchema = z.strictObject({ email, password: z.string().min(1, 'is required').max(200) });
+
+export function authRoutes({ db, config }) {
+  const router = Router();
+  const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: config.production, path: '/' };
+
+  const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: config.loginAttemptsPer15Min,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req, res, next) =>
+      next(new AppError(429, 'too_many_attempts', 'Too many attempts. Try again in 15 minutes.')),
+  });
+
+  async function signIn(res, user, status) {
+    const { token, expires } = await createSession(db, config, user.id);
+    res.cookie(SESSION_COOKIE, token, { ...cookieOptions, expires });
+    res.status(status).json({ user: await getUser(db, user.garage_id, user.id) });
+  }
+
+  router.post('/register', limiter, async (req, res) => {
+    if (!config.allowSignup) {
+      throw new AppError(403, 'signup_closed', 'New garage registration is closed');
+    }
+    const input = parse(registerSchema, req.body);
+    await signIn(res, await registerGarage(db, config, input), 201);
+  });
+
+  router.post('/login', limiter, async (req, res) => {
+    const input = parse(loginSchema, req.body);
+    await signIn(res, await verifyLogin(db, config, input), 200);
+  });
+
+  router.post('/logout', async (req, res) => {
+    await endSession(db, req.cookies[SESSION_COOKIE]);
+    res.clearCookie(SESSION_COOKIE, cookieOptions).status(204).end();
+  });
+
+  router.get('/me', requireUser(db), async (req, res) => {
+    res.json({ user: await getUser(db, req.ctx.garageId, req.ctx.userId) });
+  });
+
+  return router;
+}
