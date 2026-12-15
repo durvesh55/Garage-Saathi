@@ -470,3 +470,5 @@ dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem;
 /* Reminders: the due date reads differently on a phone row than in a table */
 .stack.tight { gap: .5rem; }
 @media (max-width: 759px) { .wide-only-cell { display: none; } }
+
+.demo-bar { padding: .35rem 1rem; background: #10151f; color: #fff; font-size: .85rem; text-align: center; }

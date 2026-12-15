@@ -4,7 +4,7 @@ import { Browser } from '../components/screens.jsx';
 import { ThemeButton } from '../components/theme-button.jsx';
 import { ActionForm, bind, ErrorBox, Field } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
-import { useAction } from '../lib/hooks.js';
+import { useAction, useLoad } from '../lib/hooks.js';
 
 const MODES = {
   signin: { title: 'Welcome back', intro: 'Sign in to your garage.', submit: 'Sign in' },
@@ -33,6 +33,7 @@ export const Pitch = ({ children }) => (
 export function Login({ start, onSignedIn }) {
   const [mode, setMode] = useState(start);
   const [sentTo, setSentTo] = useState(null);
+  const { demo } = useLoad(() => api.get('/health').catch(() => ({})), []).data ?? {};
   const [form, setForm] = useState({ garage_name: '', name: '', email: '', password: '' });
   const creating = mode === 'register';
   const action = useAction(async () => {
@@ -63,6 +64,12 @@ export function Login({ start, onSignedIn }) {
       ) : (
         <>
           <p>{MODES[mode].intro}</p>
+          {demo && mode === 'signin' && (
+            <div class="helper">
+              <strong>This is a demo with sample data.</strong>
+              <button type="button" onClick={() => setForm((old) => ({ ...old, ...demo }))}>Use the demo owner login</button>
+            </div>
+          )}
           <ActionForm action={action}>
             {creating && (
               <>

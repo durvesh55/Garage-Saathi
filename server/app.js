@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
+import { PASSWORD } from './db/demo.js';
 import { createMailer } from './lib/mailer.js';
 import { requireUser } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
@@ -39,7 +40,9 @@ export function createApp({
   app.use(express.json({ limit: '200kb' }));
   app.use(cookieParser());
 
-  app.get('/api/health', (req, res) => res.json({ ok: true }));
+  // In demo mode the sign-in page offers the demo owner's login.
+  const demo = config.demo ? { email: 'owner@example.com', password: PASSWORD } : null;
+  app.get('/api/health', (req, res) => res.json({ ok: true, demo }));
   app.use('/api/auth', authRoutes({ db, config, mailer }));
 
   app.use('/api/public', publicRoutes({ db, config }));

@@ -81,8 +81,8 @@ function StaffApp({ route }) {
     setError(null);
     try {
       const { user } = await api.get('/auth/me');
-      const { branch_id, settings, gst_rates, ai_helper } = await api.get('/settings');
-      setSession({ user, branchId: branch_id, garage: settings, gstRates: gst_rates, aiHelper: ai_helper });
+      const { branch_id, settings, gst_rates, ai_helper, demo } = await api.get('/settings');
+      setSession({ user, branchId: branch_id, garage: settings, gstRates: gst_rates, aiHelper: ai_helper, demo });
     } catch (problem) {
       if (problem.status === 401) setSession(null);
       else setError(problem);
@@ -102,6 +102,8 @@ function StaffApp({ route }) {
     const leave = () => { navigate('/', { replace: true }); load(); };
     return <ResetPassword token={route.parts[1] ?? ''} onDone={leave} />;
   }
+  // If the server cannot be reached, the front page can still be shown.
+  if (error && !route.parts.length) return <Landing />;
   if (error) return <Empty><ErrorBox error={error} /><button onClick={load}>Try again</button></Empty>;
   if (session === undefined) return <Empty>Loading…</Empty>;
   if (!session) {
@@ -155,6 +157,7 @@ function Shell({ route: { parts: [section, id, action] }, session, children }) {
 
   return (
     <div class={editing ? undefined : 'with-nav'}>
+      {session.demo && <p class="demo-bar">Demo copy: what you add here is cleared when the server restarts.</p>}
       <header class="topbar">
         <a class="brand" href="#/" aria-label="Garage Saathi, home"><Wordmark /></a>
         <nav aria-label="Main">{links.map(link)}</nav>

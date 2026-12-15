@@ -47,6 +47,7 @@ export function loadConfig(env = process.env) {
     publicBaseUrl: baseUrl(env.PUBLIC_BASE_URL),
     mail: mailSettings(env),
     aiHelper: env.AI_HELPER === 'true',
+    demo: env.DEMO_MODE === 'true',
     whatsapp: {
       provider: env.WHATSAPP_PROVIDER || 'link',
       cloud: {

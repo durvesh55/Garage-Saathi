@@ -33,7 +33,9 @@ export function settingsRoutes({ db, config }) {
 
   const send = async (req, res) => {
     const settings = await db('garages').where({ id: req.ctx.garageId }).first(FIELDS);
-    res.json({ branch_id: req.ctx.garageId, settings, gst_rates: config.gstRates, ai_helper: config.aiHelper });
+    res.json({
+      branch_id: req.ctx.garageId, settings, gst_rates: config.gstRates, ai_helper: config.aiHelper, demo: config.demo,
+    });
   };
 
   router.get('/', send);

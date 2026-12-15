@@ -143,6 +143,16 @@ npm run reset-link -- owner@example.com
 
 Anyone with the link can take over that account, so check who is asking first. Owners can also set a new password for staff under Settings.
 
+## Showing a demo on Vercel
+
+The repository is ready to deploy on Vercel for a demo. `vercel.json` publishes `web/dist` and runs the API from `api/index.js` as one function with a demo garage.
+
+1. In Vercel choose **Add New > Project**, import this repository, and leave the settings as they are.
+2. After the first deploy, open the address Vercel gives you. The sign-in page has a **Use the demo owner login** button.
+3. Optional settings under **Settings > Environment Variables**: `PUBLIC_BASE_URL` (your own domain, otherwise the Vercel address is used for WhatsApp links) and `ALLOW_SIGNUP=false` to stop strangers registering.
+
+Vercel functions have no permanent disk, so the demo garage is rebuilt in a temporary database whenever the function starts cold. That happens after a quiet spell, and the first page after it takes a few seconds. **Anything added during a demo is lost then**, and the app shows a banner saying so. Don't use this for a garage's real bills. For real use, run it on a host with a disk, as described under Going live.
+
 ## Going live
 
 Set `NODE_ENV=production` and serve the app over https, because sign-in cookies are then sent only over https. If it sits behind a proxy, set `TRUST_PROXY=1`. Back up the database file in `data/` regularly.
