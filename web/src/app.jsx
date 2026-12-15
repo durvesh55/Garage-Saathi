@@ -15,6 +15,7 @@ import { Dashboard } from './screens/dashboard.jsx';
 import { JobDetail } from './screens/job-detail.jsx';
 import { JobEditor } from './screens/job-editor.jsx';
 import { Jobs } from './screens/jobs.jsx';
+import { Landing } from './screens/landing.jsx';
 import { Login } from './screens/login.jsx';
 import { PriceBook } from './screens/price-book.jsx';
 import { PublicBill, PublicEstimate } from './screens/public.jsx';
@@ -41,7 +42,7 @@ function screenFor({ parts: [section, id, action], query }, session) {
   if (section === 'jobs') {
     if (id === 'new') return <JobEditor key="new" customerId={customerId} />;
     if (id && action === 'edit') return <JobEditor key={id} id={id} />;
-    return id ? <JobDetail key={id} id={id} /> : <Jobs view={query.get('view')} stage={query.get('stage')} />;
+    return id ? <JobDetail key={id} id={id} /> : <Jobs status={query.get('status') ?? ''} view={query.get('view')} />;
   }
   if (section === 'bills') {
     if (id === 'new') return <BillEditor key="new" customerId={customerId} />;
@@ -50,7 +51,7 @@ function screenFor({ parts: [section, id, action], query }, session) {
   }
   if (section === 'customers') return id ? <CustomerDetail key={id} id={id} /> : <Customers />;
   if (section === 'items') return <PriceBook />;
-  if (section === 'reports') return <Reports />;
+  if (section === 'reports') return <Reports show={query.get('show')} />;
   if (section === 'settings') return <Settings />;
   return <Dashboard />;
 }
@@ -65,6 +66,7 @@ export function App() {
   // Customers open these from WhatsApp and have no account.
   if (section === 'estimate') return <PublicEstimate key={token} token={token} />;
   if (section === 'bill') return <PublicBill key={token} token={token} />;
+  if (section === 'welcome') return <Landing />;
   return <StaffApp route={route} />;
 }
 
@@ -90,7 +92,7 @@ function StaffApp({ route }) {
 
   const home = session && (session.user.role === 'technician' ? '/jobs' : '/dashboard');
   useEffect(() => {
-    if (home && !route.parts.length) navigate(home, { replace: true });
+    if (home && [undefined, 'login', 'register'].includes(route.parts[0])) navigate(home, { replace: true });
   }, [home, route]);
 
   if (route.parts[0] === 'reset') {
@@ -99,7 +101,12 @@ function StaffApp({ route }) {
   }
   if (error) return <Empty><ErrorBox error={error} /><button onClick={load}>Try again</button></Empty>;
   if (session === undefined) return <Empty>Loading…</Empty>;
-  if (!session) return <Login onSignedIn={load} />;
+  if (!session) {
+    const [page] = route.parts;
+    if (!page) return <Landing />;
+    const start = page === 'register' ? 'register' : 'signin';
+    return <Login key={start} start={start} onSignedIn={load} />;
+  }
 
   const value = {
     ...session,
@@ -135,32 +142,26 @@ function Shell({ route: { parts: [section, id, action] }, session, children }) {
   );
   const branch = session.isOwner ? (
     <button class="branch" aria-label={`Branch: ${session.garage.name}. Switch or add`} onClick={() => setDialog('branches')}>
-      <span>{session.garage.name}</span><Icon name="swap" />
+      <Icon name="shop" /><span>{session.garage.name}</span><Icon name="swap" />
     </button>
   ) : <span class="branch"><span>{session.garage.name}</span></span>;
-  const themeButton = (
-    <button class="plain" onClick={toggleTheme}>
-      <Icon name={theme === 'dark' ? 'sun' : 'moon'} />{theme === 'dark' ? 'Light colours' : 'Dark colours'}
-    </button>
-  );
-  const signOut = <button class="plain" onClick={session.signOut}><Icon name="out" />Sign out</button>;
+  const themeLabel = theme === 'dark' ? 'Light colours' : 'Dark colours';
+  const themeIcon = <Icon name={theme === 'dark' ? 'sun' : 'moon'} />;
   // Editors have their own bar at the bottom, with the total and save button.
   const editing = id === 'new' || action === 'edit';
 
   return (
-    <div class="shell">
-      <aside class="side">
-        <div class="brand"><Logo />Garage Saathi</div>
-        {branch}
+    <div class={editing ? undefined : 'with-nav'}>
+      <header class="topbar">
+        <a class="brand" href="#/"><Logo /><span class={session.isOwner ? 'wide-label' : undefined}>Garage Saathi</span></a>
         <nav aria-label="Main">{links.map(link)}</nav>
-        <div class="who">{session.user.name}</div>
-        {themeButton}
-        {signOut}
-      </aside>
-      <div class={editing ? undefined : 'with-nav'}>
-        <header class="topbar"><Logo />{branch}</header>
-        {children}
-      </div>
+        {branch}
+        <button class="wide-only" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>{themeIcon}</button>
+        <button class="wide-only" aria-label={`Sign out ${session.user.name}`} title={`Sign out ${session.user.name}`} onClick={session.signOut}>
+          <Icon name="out" />
+        </button>
+      </header>
+      {children}
       {!editing && (
         <nav class="bottom-nav" aria-label="Main">
           {links.slice(0, ON_BOTTOM_BAR).map(link)}
@@ -179,8 +180,8 @@ function Shell({ route: { parts: [section, id, action] }, session, children }) {
             {rest.map(([name, label, icon]) => (
               <a key={name} class="button plain" href={`#/${name}`} onClick={() => setDialog(null)}><Icon name={icon} />{label}</a>
             ))}
-            {themeButton}
-            {signOut}
+            <button class="plain" onClick={toggleTheme}>{themeIcon}{themeLabel}</button>
+            <button class="plain" onClick={session.signOut}><Icon name="out" />Sign out</button>
           </div>
         </Dialog>
       )}

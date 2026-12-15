@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { qtyText } from '../../../shared/decimal.js';
 import { stateName } from '../../../shared/states.js';
 import { CustomerDialog, VehicleDialog } from '../components/customer-form.jsx';
-import { FormDialog, Loaded, notify, Page, Plate, StatusTag } from '../components/ui.jsx';
+import { FormDialog, Loaded, notify, Page, RegNo, StatusTag } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { money, showDate, showPhone } from '../lib/format.js';
 import { useAction, useLoad, useSession } from '../lib/hooks.js';
@@ -75,7 +75,7 @@ function Vehicle({ vehicle, canDelete, onEdit, onDelete }) {
     <section class="card pad">
       <div class="section-head">
         <div>
-          <h3><Plate regNo={vehicle.reg_no} /></h3>
+          <h3><RegNo regNo={vehicle.reg_no} /></h3>
           <span class="sub">{[vehicle.make, vehicle.model].filter(Boolean).join(' ')}</span>
         </div>
         <div class="actions">

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { idParam, isoDate, optionalText, paging, parse } from '../../lib/validate.js';
+import { idParam, isoDate, optionalText, paging, parse, sortBy } from '../../lib/validate.js';
 import { managers } from '../../middleware/auth.js';
 import { lineSchema } from '../bills/line-schema.js';
 import {
@@ -27,6 +27,7 @@ const listSchema = z.object({
   assigned_to: queryId,
   vehicle_id: queryId,
   ...paging,
+  sort: sortBy('job_no', 'customer_name', 'vehicle_reg_no', 'status', 'promised_date', 'grand_total'),
 });
 const statusSchema = z.strictObject({ status: z.enum(JOB_STATUSES) });
 const decisionSchema = z.strictObject({ decision: z.enum(['approved', 'declined']) });

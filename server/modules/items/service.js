@@ -1,5 +1,5 @@
 import { invalid, invalidField, notFound } from '../../lib/errors.js';
-import { now, paginate, whereContains } from '../../lib/query.js';
+import { now, orderFrom, paginate, whereContains } from '../../lib/query.js';
 import { lowStockQuery, moveStock } from '../stock/service.js';
 
 const toItem = ({ garage_id, ...row }) => ({
@@ -8,13 +8,15 @@ const toItem = ({ garage_id, ...row }) => ({
   active: Boolean(row.active),
 });
 
-export async function listItems(db, garageId, { q, type, category, include_inactive, ...paging }) {
+export async function listItems(db, garageId, { q, type, category, include_inactive, sort, ...paging }) {
   const query = db('items').where({ garage_id: garageId });
   if (!include_inactive) query.where({ active: true });
   if (type) query.where({ type });
   if (category) query.where({ category });
   whereContains(query, ['name'], q);
-  const { rows, ...page } = await paginate(query, paging, [{ column: 'name' }, { column: 'id' }]);
+  const { rows, ...page } = await paginate(
+    query, paging, orderFrom(sort, [{ column: 'name' }, { column: 'id' }])
+  );
   return { items: rows.map(toItem), ...page };
 }
 

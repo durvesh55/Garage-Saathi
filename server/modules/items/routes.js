@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import {
-  gstRate, hsnSac, idParam, MAX_QTY, optionalText, paging, paise, parse, queryFlag, text,
+  gstRate, hsnSac, idParam, MAX_QTY, optionalText, paging, paise, parse, queryFlag, text, sortBy,
 } from '../../lib/validate.js';
 import { managers } from '../../middleware/auth.js';
 import {
@@ -15,6 +15,7 @@ const listSchema = z.object({
   category: optionalText().optional(),
   include_inactive: queryFlag.optional(),
   ...paging,
+  sort: sortBy('name', 'category', 'unit_price', 'stock_qty'),
 });
 const stockSchema = z.strictObject({
   change: z.number().int().min(-MAX_QTY).max(MAX_QTY).refine((n) => n !== 0, 'cannot be zero'),

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { financialYear, istDate } from '../../../shared/dates.js';
 import { formatRupees } from '../../../shared/money.js';
 import { conflict, invalid, invalidField, notFound } from '../../lib/errors.js';
-import { now, paginate, whereContains } from '../../lib/query.js';
+import { now, orderFrom, paginate, whereContains } from '../../lib/query.js';
 import { deductForBill, returnForBill } from '../stock/service.js';
 import { diffBill, logChange } from './audit.js';
 import { buildDraft, priceBill, snapshotCustomer, snapshotGarage } from './draft.js';
@@ -23,14 +23,16 @@ export const toSummary = (row) => ({
   created_at: row.created_at,
 });
 
-export async function listBills(db, garageId, { q, status, customer_id, from, to, ...paging }) {
+export async function listBills(db, garageId, { q, status, customer_id, from, to, sort, ...paging }) {
   const query = db('bills').where({ garage_id: garageId, deleted_at: null });
   if (status) query.where({ status });
   if (customer_id) query.where({ customer_id });
   if (from) query.where('bill_date', '>=', from);
   if (to) query.where('bill_date', '<=', to);
   whereContains(query, ['bill_no', 'customer_name', 'vehicle_reg_no'], q);
-  const { rows, ...page } = await paginate(query, paging, [{ column: 'id', order: 'desc' }]);
+  const { rows, ...page } = await paginate(
+    query, paging, orderFrom(sort, [{ column: 'id', order: 'desc' }])
+  );
   return { bills: rows.map(toSummary), ...page };
 }
 

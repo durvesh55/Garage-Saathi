@@ -4,6 +4,7 @@ import { api } from '../lib/api.js';
 import { money, showPhone } from '../lib/format.js';
 import { useAction, useSession } from '../lib/hooks.js';
 import { CustomerDialog, VehicleDialog } from './customer-form.jsx';
+import { DataTable } from './data-table.jsx';
 import { Icon } from './icons.jsx';
 import { SearchPicker } from './search-picker.jsx';
 import { ErrorBox, Field, notify } from './ui.jsx';
@@ -235,18 +236,17 @@ function Line({ line, amounts, gstApplied, rates, problem, onChange, onRemove })
 
 /** The priced lines of a saved bill, job card or estimate. */
 export const LineList = ({ lines, gstApplied }) => (
-  <ul class="list">
-    {lines.map((line, i) => (
-      <li key={i}>
-        <div class="grow">
-          <strong>{line.name}</strong>
-          <div class="sub">
-            {qtyText(line.qty)} {line.unit} × {money(line.unit_price)}
-            {gstApplied && line.gst_rate !== undefined && ` · GST ${percentText(line.gst_rate)}%`}
-          </div>
-        </div>
-        <span class="amount">{money(line.gross)}</span>
-      </li>
-    ))}
-  </ul>
+  <DataTable
+    label="Parts and labour" rows={lines.map((line, i) => ({ ...line, id: i }))}
+    columns={[
+      {
+        key: 'name', label: 'Item', phone: 'title',
+        show: (l) => <span class="named"><span class={`kind ${l.type}`}><Icon name={l.type === 'part' ? 'part' : 'wrench'} /></span>{l.name}</span>,
+      },
+      { key: 'qty', label: 'Quantity', numeric: true, show: (l) => `${qtyText(l.qty)} ${l.unit}` },
+      { key: 'price', label: 'Rate', numeric: true, show: (l) => money(l.unit_price) },
+      ...(gstApplied ? [{ key: 'gst', label: 'GST', numeric: true, show: (l) => `${percentText(l.gst_rate)}%` }] : []),
+      { key: 'amount', label: 'Amount', numeric: true, phone: 'end', show: (l) => money(l.gross) },
+    ]}
+  />
 );

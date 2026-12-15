@@ -1,4 +1,6 @@
 import { useState } from 'preact/hooks';
+import { Icon, Logo } from '../components/icons.jsx';
+import { Browser } from '../components/screens.jsx';
 import { ActionForm, bind, ErrorBox, Field } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { useAction } from '../lib/hooks.js';
@@ -11,16 +13,23 @@ const MODES = {
 
 export const Pitch = ({ children }) => (
   <div class="login">
-    <div class="pitch">
-      <div class="sign">Garage<br />Saathi</div>
-      <p>Job cards, GST bills, UPI payments and stock for your garage, all from your phone.</p>
+    <div class="pitch glow">
+      <a class="brand" href="#/"><Logo />Garage Saathi</a>
+      <h2>Your whole garage on one screen</h2>
+      <ul class="points">
+        <li><Icon name="wrench" />See every vehicle and what it is waiting for</li>
+        <li><Icon name="bill" />GST bills with a UPI code, sent on WhatsApp</li>
+        <li><Icon name="chart" />Know what you billed, collected and are owed</li>
+      </ul>
+      <Browser />
     </div>
     <main>{children}</main>
   </div>
 );
 
-export function Login({ onSignedIn }) {
-  const [mode, setMode] = useState('signin');
+/** start: "signin" or "register" */
+export function Login({ start, onSignedIn }) {
+  const [mode, setMode] = useState(start);
   const [sentTo, setSentTo] = useState(null);
   const [form, setForm] = useState({ garage_name: '', name: '', email: '', password: '' });
   const creating = mode === 'register';
@@ -52,7 +61,7 @@ export function Login({ onSignedIn }) {
       ) : (
         <>
           <p>{MODES[mode].intro}</p>
-          <ActionForm class="card" action={action}>
+          <ActionForm action={action}>
             {creating && (
               <>
                 <Field label="Garage name" name="garage_name" error={error}>

@@ -1,10 +1,7 @@
-import '@fontsource/barlow/400.css';
-import '@fontsource/barlow/500.css';
-import '@fontsource/barlow/600.css';
-import '@fontsource/barlow/700.css';
-import '@fontsource/barlow-condensed/600.css';
-import '@fontsource/barlow-condensed/700.css';
+import '@fontsource-variable/bricolage-grotesque/wght.css';
+import '@fontsource-variable/figtree/wght.css';
 import './styles.css';
+import './site.css';
 import { render } from 'preact';
 import { App } from './app.jsx';
 import { applyTheme } from './lib/theme.js';

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import {
-  idParam, isoDate, MAX_PRICE, optionalText, paging, paise, parse, stateCode, text,
+  idParam, isoDate, MAX_PRICE, optionalText, paging, paise, parse, stateCode, text, sortBy,
 } from '../../lib/validate.js';
 import { managers } from '../../middleware/auth.js';
 import { billUpiLink, qrSvg } from '../../lib/upi.js';
@@ -32,6 +32,7 @@ const listSchema = z.object({
   from: isoDate.optional(),
   to: isoDate.optional(),
   ...paging,
+  sort: sortBy('bill_date', 'customer_name', 'vehicle_reg_no', 'status', 'grand_total'),
 });
 const paymentSchema = z.strictObject({
   amount: z.number().int().min(1, 'must be more than zero').max(2 * MAX_PRICE),

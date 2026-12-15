@@ -4,7 +4,7 @@ import {
 } from '../components/bill-dialogs.jsx';
 import { ChangeLog } from '../components/change-log.jsx';
 import { Totals } from '../components/totals.jsx';
-import { Loaded, notify, Page, Plate, StatusTag } from '../components/ui.jsx';
+import { Empty, Facts, Loaded, notify, Page, RegNo, StatusTag } from '../components/ui.jsx';
 import { UpiBox } from '../components/upi-box.jsx';
 import { WhatsAppButton } from '../components/whatsapp-button.jsx';
 import { LineList } from '../components/work-form.jsx';
@@ -26,7 +26,7 @@ export function BillDetail({ id }) {
 
   return (
     <Page
-      title={bill ? bill.bill_no ?? 'Draft bill' : 'Bill'} back={['/bills', 'Bills']} full
+      title={bill ? bill.bill_no ?? 'Draft bill' : 'Bill'} back={['/bills', 'Bills']}
       actions={bill && (
         <>
           {isDraft && <a class="button" href={`#/bills/${id}/edit`}>Edit</a>}
@@ -43,12 +43,15 @@ export function BillDetail({ id }) {
           <div class="two">
             <div class="stack">
               <BillHeader bill={bill} />
-              {canSend && (
-                <WhatsAppButton path={`/bills/${id}/whatsapp`} label="Send on WhatsApp" onSent={state.reload} />
-              )}
               <BillLines bill={bill} />
             </div>
             <div class="stack">
+              <section class="card pad">
+                <Totals bill={bill} />
+                {canSend && (
+                  <WhatsAppButton path={`/bills/${id}/whatsapp`} label="Send on WhatsApp" onSent={state.reload} />
+                )}
+              </section>
               {canPay && <Upi bill={bill} />}
               {!isDraft && <Payments bill={bill} />}
               {canManage && <ChangeLog id={id} version={state.data} />}
@@ -97,33 +100,31 @@ function Upi({ bill }) {
 
 function BillHeader({ bill }) {
   const { customer, vehicle } = bill;
-  const vehicleText = vehicle && [vehicle.make, vehicle.model].filter(Boolean).join(' ');
   return (
     <section class="card pad">
-      <div class="section-head">
-        <div>
-          <strong>{customer.name}</strong>
-          <div class="sub">{[showPhone(customer.whatsapp), vehicleText].filter(Boolean).join(' · ')}</div>
-          <div class="sub">
-            {bill.status === 'draft' ? `Started ${showDate(bill.created_at)}` : showDate(bill.bill_date)}
-          </div>
-        </div>
-        <StatusTag status={bill.status} />
-      </div>
-      {vehicle && <div><Plate regNo={vehicle.reg_no} large /></div>}
+      <Facts
+        items={[
+          ['Customer', customer.name],
+          ['WhatsApp', showPhone(customer.whatsapp)],
+          ['GSTIN', customer.gstin],
+          ['Vehicle', vehicle && <RegNo regNo={vehicle.reg_no} />],
+          ['Model', vehicle && [vehicle.make, vehicle.model].filter(Boolean).join(' ')],
+          [bill.status === 'draft' ? 'Started' : 'Date', showDate(bill.bill_date ?? bill.created_at)],
+          ['Status', <StatusTag status={bill.status} />],
+        ]}
+      />
       {bill.cancel_reason && <p class="error-box">Cancelled: {bill.cancel_reason}</p>}
     </section>
   );
 }
 
 const BillLines = ({ bill }) => (
-  <section class="card pad">
-    <h2>Parts and labour</h2>
-    {!bill.lines.length && <p class="empty">Nothing added yet.</p>}
-    <LineList lines={bill.lines} gstApplied={bill.gst_applied} />
-    <Totals bill={bill} />
-    {bill.notes && <p class="sub">Note: {bill.notes}</p>}
-  </section>
+  <>
+    {bill.lines.length
+      ? <LineList lines={bill.lines} gstApplied={bill.gst_applied} />
+      : <Empty icon="tag">No parts or labour added yet.</Empty>}
+    {bill.notes && <p class="card pad sub">Note: {bill.notes}</p>}
+  </>
 );
 
 const Payments = ({ bill }) => (

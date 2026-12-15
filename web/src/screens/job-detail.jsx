@@ -1,10 +1,10 @@
 import { useState } from 'preact/hooks';
 import { Totals } from '../components/totals.jsx';
-import { ErrorBox, FormDialog, Loaded, notify, Page, Plate, StatusTag } from '../components/ui.jsx';
+import { Empty, ErrorBox, Facts, FormDialog, Loaded, notify, Page, RegNo, StatusTag } from '../components/ui.jsx';
 import { WhatsAppButton } from '../components/whatsapp-button.jsx';
 import { LineList } from '../components/work-form.jsx';
 import { api } from '../lib/api.js';
-import { ESTIMATE, JOB_STATUS, showDate, showPhone, showTime } from '../lib/format.js';
+import { ESTIMATE, JOB_STATUS, showPhone, showTime } from '../lib/format.js';
 import { useAction, useLoad, useSession } from '../lib/hooks.js';
 import { navigate } from '../lib/router.js';
 import { NEXT_STEP, Promised } from './jobs.jsx';
@@ -45,7 +45,7 @@ export function JobDetail({ id }) {
 
   return (
     <Page
-      title={job ? `Job card ${job.job_no}` : 'Job card'} back={['/jobs', 'Jobs']} full
+      title={job ? `Job card ${job.job_no}` : 'Job card'} back={['/jobs', 'Jobs']}
       actions={job && (
         <>
           <a class="button" href={`#/jobs/${id}/edit`}>Edit</a>
@@ -61,36 +61,30 @@ export function JobDetail({ id }) {
           <div class="two">
             <div class="stack">
               <section class="card pad">
-                <div class="section-head">
-                  <Plate regNo={job.vehicle_reg_no} large />
-                  {cancelled && <StatusTag status="cancelled" labels={JOB_STATUS} />}
-                </div>
-                <div>
-                  <a href={`#/customers/${job.customer.id}`}><strong>{job.customer.name}</strong></a>
-                  <div class="sub">
-                    {[showPhone(job.customer.whatsapp), [job.vehicle.make, job.vehicle.model].filter(Boolean).join(' ')]
-                      .filter(Boolean).join(' · ')}
-                  </div>
-                </div>
-                {!cancelled && <Steps status={job.status} />}
-                <p class="pre">{job.complaint || 'No complaint noted.'}</p>
-                <div class="sub">
-                  <div>Came in {showTime(job.created_at)}</div>
-                  <div>{job.assigned_name ? `Given to ${job.assigned_name}` : 'Not given to anyone yet'}</div>
-                  {job.odometer !== null && <div>{job.odometer.toLocaleString('en-IN')} km</div>}
-                  {job.promised_date && <div><Promised job={job} /></div>}
-                </div>
-                {job.notes && <p class="pre sub">Staff note: {job.notes}</p>}
+                <Facts
+                  items={[
+                    ['Vehicle', <RegNo regNo={job.vehicle_reg_no} />],
+                    ['Model', [job.vehicle.make, job.vehicle.model].filter(Boolean).join(' ')],
+                    ['Customer', <a href={`#/customers/${job.customer.id}`}>{job.customer.name}</a>],
+                    ['WhatsApp', showPhone(job.customer.whatsapp)],
+                    ['Came in', showTime(job.created_at)],
+                    ['Promised', job.promised_date && <Promised job={job} />],
+                    ['Given to', job.assigned_name ?? 'Nobody yet'],
+                    ['Odometer', job.odometer !== null && `${job.odometer.toLocaleString('en-IN')} km`],
+                  ]}
+                />
+                {cancelled ? <div><StatusTag status="cancelled" labels={JOB_STATUS} /></div> : <Steps status={job.status} />}
               </section>
               <section class="card pad">
-                <h2>Parts and labour</h2>
-                {job.lines.length ? (
-                  <>
-                    <LineList lines={job.lines} gstApplied={job.totals.gst_applied} />
-                    <Totals bill={job.totals} />
-                  </>
-                ) : <p class="empty">Nothing added yet. <a href={`#/jobs/${id}/edit`}>Add parts and labour</a> to make an estimate.</p>}
+                <h2>Complaint</h2>
+                <p class="pre">{job.complaint || 'No complaint noted.'}</p>
+                {job.notes && <p class="pre sub">Staff note: {job.notes}</p>}
               </section>
+              {job.lines.length ? <LineList lines={job.lines} gstApplied={job.totals.gst_applied} /> : (
+                <Empty icon="tag">
+                  Nothing added yet. <a href={`#/jobs/${id}/edit`}>Add parts and labour</a> to make an estimate.
+                </Empty>
+              )}
             </div>
             <div class="stack">
               {job.status === 'ready' && canManage && (
@@ -151,6 +145,7 @@ function Estimate({ job, canManage, decide, onSent }) {
         <h2>Estimate</h2>
         <StatusTag status={job.estimate_status} labels={ESTIMATE} />
       </div>
+      <Totals bill={job.totals} />
       <p class="sub">
         {job.estimate_status === 'approved' ? 'The customer agreed to these parts and prices.'
           : job.estimate_status === 'declined' ? 'Change the estimate and send it again, or record their approval.'

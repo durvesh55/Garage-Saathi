@@ -100,13 +100,25 @@ function Editor({ id, initial, staff, estimateStatus }) {
 
   return (
     <div class="editor">
-      <CustomerSection form={form} set={set} needsVehicle />
-      <section class="card pad">
-        <h2>What needs doing</h2>
-        <Field label="Customer’s complaint" name="complaint" error={error}>
-          <textarea rows="3" maxLength="1000" placeholder="Noise from front brakes, service due" {...bind(form, setForm, 'complaint')} />
-        </Field>
-        <div class="row">
+      <div class="stack">
+        <CustomerSection form={form} set={set} needsVehicle />
+        <section class="card pad">
+          <h2>What needs doing</h2>
+          <Field label="Customer’s complaint" name="complaint" error={error}>
+            <textarea rows="3" maxLength="1000" placeholder="Noise from front brakes, service due" {...bind(form, setForm, 'complaint')} />
+          </Field>
+          <Field label="Notes for staff (customers never see this)" name="notes" error={error}>
+            <textarea rows="2" maxLength="1000" {...bind(form, setForm, 'notes')} />
+          </Field>
+        </section>
+        <LinesSection
+          lines={form.lines} setLines={setLines} amounts={totals.lines} gstApplied={tax.gst_applied}
+          problem={(key) => (showProblems ? problems[key] : undefined)}
+        />
+      </div>
+      <div class="stack">
+        <section class="card pad">
+          <h2>Details</h2>
           <Field label="Odometer (km)" name="odometer" error={error}>
             <input inputmode="numeric" {...bind(form, setForm, 'odometer')} />
           </Field>
@@ -119,19 +131,12 @@ function Editor({ id, initial, staff, estimateStatus }) {
               {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </Field>
-        </div>
-        <Field label="Notes for staff (customers never see this)" name="notes" error={error}>
-          <textarea rows="2" maxLength="1000" {...bind(form, setForm, 'notes')} />
-        </Field>
-      </section>
-      <LinesSection
-        lines={form.lines} setLines={setLines} amounts={totals.lines} gstApplied={tax.gst_applied}
-        problem={(key) => (showProblems ? problems[key] : undefined)}
-      />
-      {lines.length > 0 && <section class="card pad"><Totals bill={{ ...totals, ...tax }} /></section>}
-      {['sent', 'approved'].includes(estimateStatus) && (
-        <p class="sub">The customer has this estimate. If you change parts, labour or prices, send it again for approval.</p>
-      )}
+        </section>
+        {lines.length > 0 && <section class="card pad"><Totals bill={{ ...totals, ...tax }} /></section>}
+        {['sent', 'approved'].includes(estimateStatus) && (
+          <p class="sub">The customer has this estimate. If you change parts, labour or prices, send it again for approval.</p>
+        )}
+      </div>
       <footer class="bill-bar">
         <ErrorBox error={error} />
         <div class="grow"><span class="sub">Estimate</span><strong class="big">{money(totals.grand_total)}</strong></div>

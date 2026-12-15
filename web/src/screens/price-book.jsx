@@ -1,5 +1,7 @@
 import { useState } from 'preact/hooks';
 import { parseQty, parseRupees, percentText, qtyText, rupeesText } from '../../../shared/decimal.js';
+import { DataTable, useSort } from '../components/data-table.jsx';
+import { Icon } from '../components/icons.jsx';
 import { bind, Empty, Field, FormDialog, Loaded, notify, Page, Pager } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { money } from '../lib/format.js';
@@ -7,6 +9,42 @@ import { needNumber, useAction, useDebounced, useLoad, useSession } from '../lib
 
 export const isLow = (item, garage) =>
   item.track_stock && item.stock_qty < (item.low_stock_threshold ?? garage.low_stock_default);
+
+const columns = ({ garage, canManage, setEditing, setStocking }) => [
+  {
+    key: 'name', label: 'Item', sort: 'name', phone: 'title',
+    show: (item) => (
+      <span class="named">
+        <span class={`kind ${item.type}`}><Icon name={item.type === 'part' ? 'part' : 'wrench'} /></span>
+        <span>{item.name}{!item.active && <> <span class="tag cancelled">Inactive</span></>}</span>
+      </span>
+    ),
+  },
+  { key: 'category', label: 'Category', sort: 'category', show: (item) => item.category || (item.type === 'part' ? 'Part' : 'Labour') },
+  { key: 'hsn', label: 'HSN/SAC', phone: 'off', show: (item) => item.hsn_sac },
+  { key: 'gst', label: 'GST', numeric: true, phone: 'off', show: (item) => `${percentText(item.gst_rate)}%` },
+  {
+    key: 'stock', label: 'Stock', sort: 'stock_qty', numeric: true,
+    show: (item) => item.track_stock && (
+      <>{isLow(item, garage) && <span class="tag pending">Low stock</span>} {qtyText(item.stock_qty)} {item.unit}</>
+    ),
+  },
+  {
+    key: 'price', label: 'Price', sort: 'unit_price', descFirst: true, numeric: true, phone: 'end',
+    show: (item) => <>{money(item.unit_price)} <span class="sub">/ {item.unit}</span></>,
+  },
+  ...(canManage ? [{
+    key: 'act', label: '', numeric: true, phone: 'act',
+    show: (item) => (
+      <div class="actions">
+        {item.track_stock && (
+          <button aria-label={`Change stock of ${item.name}`} onClick={() => setStocking(item)}>Stock</button>
+        )}
+        <button aria-label={`Edit ${item.name}`} onClick={() => setEditing(item)}>Edit</button>
+      </div>
+    ),
+  }] : []),
+];
 
 export function PriceBook() {
   const { canManage, garage } = useSession();
@@ -16,10 +54,11 @@ export function PriceBook() {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(null); // an item, or {} for a new one
   const [stocking, setStocking] = useState(null);
+  const [sort, setSort] = useSort('name', () => setPage(1));
   const q = useDebounced(text.trim());
   const state = useLoad(
-    () => api.get('/items', { q, type, page, include_inactive: inactive || null }),
-    [q, type, page, inactive]
+    () => api.get('/items', { q, type, page, sort, include_inactive: inactive || null }),
+    [q, type, page, sort, inactive]
   );
   const filter = (set) => (value) => { set(value); setPage(1); };
   const saved = (message) => () => { setEditing(null); setStocking(null); notify(message); state.reload(); };
@@ -27,7 +66,7 @@ export function PriceBook() {
   return (
     <Page
       title="Price book"
-      actions={canManage && <button class="primary" onClick={() => setEditing({})}>Add item</button>}
+      actions={canManage && <button class="primary" onClick={() => setEditing({})}><Icon name="plus" />Add item</button>}
     >
       <div class="filters">
         <input
@@ -49,37 +88,14 @@ export function PriceBook() {
       <Loaded state={state}>
         {(data) => data.items.length ? (
           <>
-            <ul class="list card items">
-              {data.items.map((item) => (
-                <li key={item.id}>
-                  <div class="grow">
-                    <strong>{item.name}</strong>
-                    {!item.active && <span class="tag cancelled">Inactive</span>}
-                    {isLow(item, garage) && <span class="tag pending">Low stock</span>}
-                    <div class="sub">
-                      {[
-                        item.category || (item.type === 'part' ? 'Part' : 'Labour'),
-                        `GST ${percentText(item.gst_rate)}%`,
-                        item.track_stock && `${qtyText(item.stock_qty)} ${item.unit} in stock`,
-                      ].filter(Boolean).join(' · ')}
-                    </div>
-                  </div>
-                  <div class="amount">{money(item.unit_price)}<div class="sub">per {item.unit}</div></div>
-                  {canManage && (
-                    <div class="actions">
-                      {item.track_stock && (
-                        <button aria-label={`Change stock of ${item.name}`} onClick={() => setStocking(item)}>Stock</button>
-                      )}
-                      <button aria-label={`Edit ${item.name}`} onClick={() => setEditing(item)}>Edit</button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <DataTable
+              label="Price book" columns={columns({ garage, canManage, setEditing, setStocking })}
+              rows={data.items} sort={sort} onSort={setSort}
+            />
             <Pager data={data} onPage={setPage} />
           </>
         ) : (
-          <Empty>{q ? `Nothing matches “${q}”.` : 'No items yet. Add the parts and labour you bill most often.'}</Empty>
+          <Empty icon="tag">{q ? `Nothing matches “${q}”.` : 'No items yet. Add the parts and labour you bill most often.'}</Empty>
         )}
       </Loaded>
       {editing && <ItemDialog item={editing.id ? editing : null} onClose={() => setEditing(null)} onSaved={saved('Item saved')} />}

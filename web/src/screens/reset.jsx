@@ -24,7 +24,7 @@ export function ResetPassword({ token, onDone }) {
   return (
     <Pitch>
       <h1>Choose a new password</h1>
-      <ActionForm class="card" action={action}>
+      <ActionForm action={action}>
         <Field label="New password" name="password" error={action.error} hint="At least 8 characters">
           <input {...bind(form, setForm, 'password')} type="password" autocomplete="new-password" />
         </Field>

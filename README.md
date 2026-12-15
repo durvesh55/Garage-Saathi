@@ -16,9 +16,9 @@ npm run build
 npm start
 ```
 
-Open http://localhost:3000. To use it from a phone on the same Wi-Fi, open `http://<your computer's IP address>:3000`. Database migrations are applied when it starts.
+Open http://localhost:3000. To use it from a phone on the same Wi-Fi, open `http://<your computer's IP address>:3000`. Database migrations are applied when it starts. Signed-out visitors see the front page; signed-in staff can open it at `/#/welcome`. Its pictures are in `web/src/assets`.
 
-`db:seed` loads a demo garage and prints its sign-in details. Skip it to start empty, and use `npm run db:migrate` if you only want the tables. The seed refuses to run when `NODE_ENV=production`.
+`db:seed` loads a demo garage and prints its sign-in details. Add `-- --history` for six weeks of sample bills, which fills the charts. Skip the seed to start empty, and use `npm run db:migrate` if you only want the tables. The seed refuses to run when `NODE_ENV=production`.
 
 ## Commands
 

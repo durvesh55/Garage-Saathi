@@ -1,6 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import { Totals } from '../components/totals.jsx';
-import { ErrorBox, Loaded, Plate, StatusTag } from '../components/ui.jsx';
+import { ErrorBox, Loaded, RegNo, StatusTag } from '../components/ui.jsx';
 import { UpiBox } from '../components/upi-box.jsx';
 import { LineList } from '../components/work-form.jsx';
 import { api } from '../lib/api.js';
@@ -38,11 +38,11 @@ export function PublicEstimate({ token }) {
         <Sheet title="Estimate" garage={estimate.garage}>
           <section class="card pad">
             <h2>Estimate for {estimate.customer_name}</h2>
-            <div><Plate regNo={estimate.vehicle_reg_no} large /></div>
+            <div><RegNo regNo={estimate.vehicle_reg_no} large /></div>
             {estimate.complaint && <p class="pre sub">{estimate.complaint}</p>}
-            <LineList lines={estimate.lines} />
-            <Totals bill={estimate.totals} />
           </section>
+          <LineList lines={estimate.lines} />
+          <section class="card pad"><Totals bill={estimate.totals} /></section>
           <ErrorBox error={decide.error} />
           {estimate.status === 'sent' && (
             <>
@@ -76,8 +76,10 @@ export function PublicBill({ token }) {
               <div><h2>{bill.customer_name}</h2><p class="sub">{bill.bill_no} · {showDate(bill.bill_date)}</p></div>
               <StatusTag status={bill.status} />
             </div>
-            {bill.vehicle_reg_no && <div><Plate regNo={bill.vehicle_reg_no} large /></div>}
-            <LineList lines={bill.lines} />
+            {bill.vehicle_reg_no && <div><RegNo regNo={bill.vehicle_reg_no} large /></div>}
+          </section>
+          <LineList lines={bill.lines} />
+          <section class="card pad">
             <Totals bill={bill} />
             {bill.paid_total > 0 && bill.status !== 'cancelled' && (
               <dl class="totals">

@@ -1,6 +1,7 @@
 import { cloneElement } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
-import { showPlate, STATUS } from '../lib/format.js';
+import { showRegNo, STATUS } from '../lib/format.js';
+import { Icon } from './icons.jsx';
 
 /** Label, control, hint and error, wired together for screen readers. */
 export function Field({ label, hint, error, name, children, class: className = '' }) {
@@ -46,16 +47,30 @@ export function Loaded({ state, children }) {
   return children(state.data);
 }
 
-export const Empty = ({ children }) => <div class="empty">{children}</div>;
+export const Empty = ({ icon, children }) => (
+  <div class="card empty">{icon && <Icon name={icon} />}<div>{children}</div></div>
+);
 export const StatusTag = ({ status, labels = STATUS }) => <span class={`tag ${status}`}>{labels[status]}</span>;
-export const Plate = ({ regNo, large }) => (
-  <span class={large ? 'plate large' : 'plate'}><span>{showPlate(regNo)}</span></span>
+export const RegNo = ({ regNo, large }) => (
+  <span class={large ? 'reg large' : 'reg'}><Icon name="car" />{showRegNo(regNo)}</span>
+);
+export const Avatar = ({ name }) => (
+  <span class="avatar" aria-hidden="true">
+    {name.split(/\s+/).slice(0, 2).map((word) => [...word][0]).join('').toUpperCase()}
+  </span>
 );
 
-export function Page({ title, back, actions, full, children }) {
+/** Labelled details in a row. items: [label, value], and empty values are skipped. */
+export const Facts = ({ items }) => (
+  <dl class="facts">
+    {items.filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+  </dl>
+);
+
+export function Page({ title, back, actions, children }) {
   useEffect(() => { document.title = `${title} · Garage Saathi`; }, [title]);
   return (
-    <main class={full ? 'full' : undefined}>
+    <main>
       <header class="page-head">
         <div>
           {back && <a class="back" href={`#${back[0]}`}>‹ {back[1]}</a>}

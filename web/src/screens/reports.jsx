@@ -69,9 +69,9 @@ const REPORTS = {
 
 const thisMonth = () => `${istDate().slice(0, 7)}-01`;
 
-export function Reports() {
-  const [name, setName] = useState('daily-revenue');
-  const [from, setFrom] = useState(thisMonth);
+export function Reports({ show }) {
+  const [name, setName] = useState(REPORTS[show] ? show : 'daily-revenue');
+  const [from, setFrom] = useState(() => (show === 'pending' ? '' : thisMonth()));
   const [to, setTo] = useState(istDate);
   const report = REPORTS[name];
   const state = useLoad(
@@ -88,7 +88,7 @@ export function Reports() {
   };
   return (
     <Page
-      title="Reports" full
+      title="Reports"
       actions={
         <>
           <a class="button" href={`/api/reports/tally${toQuery({ from, to })}`} download>
@@ -117,7 +117,7 @@ export function Reports() {
       <Loaded state={ready}>
         {({ rows }) => rows.length
           ? <ReportTable columns={report.columns} rows={rows} />
-          : <Empty>Nothing in these dates.</Empty>}
+          : <Empty icon="chart">Nothing in these dates.</Empty>}
       </Loaded>
     </Page>
   );
@@ -130,7 +130,7 @@ function ReportTable({ columns, rows }) {
     return i === 0 ? 'Total' : '';
   };
   return (
-    <div class="table card" tabIndex="0" role="region" aria-label="Report table">
+    <div class="table card report" tabIndex="0" role="region" aria-label="Report table">
       <table>
         <thead>
           <tr>{columns.map((c) => <th key={c.key} scope="col" class={className(c)}>{c.heading}</th>)}</tr>

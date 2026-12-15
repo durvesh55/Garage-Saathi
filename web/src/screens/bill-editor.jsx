@@ -126,11 +126,13 @@ function Editor({ id, initial }) {
 
   return (
     <div class="editor">
-      <CustomerSection form={form} set={set} />
-      <LinesSection
-        lines={form.lines} setLines={setLines} amounts={totals.lines} gstApplied={tax.gst_applied}
-        problem={(key) => (showProblems ? problems[key] : undefined)}
-      />
+      <div class="stack">
+        <CustomerSection form={form} set={set} />
+        <LinesSection
+          lines={form.lines} setLines={setLines} amounts={totals.lines} gstApplied={tax.gst_applied}
+          problem={(key) => (showProblems ? problems[key] : undefined)}
+        />
+      </div>
       <section class="card pad">
         <div class="row">
           <Field label="Discount">

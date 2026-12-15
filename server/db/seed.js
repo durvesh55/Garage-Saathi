@@ -1,13 +1,15 @@
-// Loads a demo garage through the same services the API uses.
+// Loads a demo garage through the same services the API uses. Add --history for
+// six weeks of sample bills, which fills the charts.
 import 'dotenv/config';
 import { istDate } from '../../shared/dates.js';
 import { gstinCheckDigit } from '../../shared/gstin.js';
 import { loadConfig } from '../config.js';
 import { registerGarage } from '../modules/auth/service.js';
-import { createBill, issueBill } from '../modules/bills/service.js';
+import { addPayment, createBill, issueBill } from '../modules/bills/service.js';
 import { createCustomer } from '../modules/customers/service.js';
 import { createItem } from '../modules/items/service.js';
 import { createJob, recordDecision, setJobStatus } from '../modules/jobs/service.js';
+import { moveStock } from '../modules/stock/service.js';
 import { createUser } from '../modules/users/service.js';
 import { createDb } from './index.js';
 
@@ -77,6 +79,8 @@ async function seed() {
     name: 'Sample Customer', whatsapp: '919999999999', gstin: null, state_code: null,
     vehicles: [{ reg_no: 'MH12AB1234', make: 'Maruti Suzuki', model: 'Swift' }],
   });
+  if (process.argv.includes('--history')) await addHistory(ctx, customer, idOf);
+
   const bill = await createBill(db, ctx, {
     customer_id: customer.id,
     vehicle_id: customer.vehicles[0].id,
@@ -118,4 +122,40 @@ async function seed() {
   await addJob('Sample Customer Four', '919999999996',
     { reg_no: 'MH12KL9090', make: 'Tata', model: 'Nexon' },
     { complaint: 'Wipers leaving streaks', lines: [part('Wiper blade pair')] }, 'ready');
+}
+
+async function addHistory(ctx, customer, idOf) {
+  const jobs = [
+    [['Engine oil 10W-30', 3500], ['Oil filter', 1000], ['General service', 1000]],
+    [['Brake pad set (front)', 1000], ['Brake pad replacement', 1000]],
+    [['Spark plug', 4000], ['Air filter', 1000], ['General service', 1000]],
+    [['Wiper blade pair', 1000]],
+  ];
+  const methods = ['upi', 'cash', 'upi', 'card', 'upi', 'bank'];
+  let n = 0;
+  for (let daysAgo = 45; daysAgo > 0; daysAgo--) {
+    const date = istDate(new Date(Date.now() - daysAgo * 86_400_000));
+    for (let i = 0; i < [2, 1, 3, 2, 4, 1, 0][daysAgo % 7]; i++, n++) {
+      const { id } = await createBill(db, ctx, {
+        customer_id: customer.id, vehicle_id: customer.vehicles[0].id, supply_override: null,
+        discount_type: 'none', discount_value: 0, notes: '',
+        lines: jobs[n % jobs.length].map(([name, qty]) => ({ item_id: idOf(name), qty })),
+      });
+      const { bill } = await issueBill(db, ctx, id);
+      if (n % 5 !== 4) {
+        await addPayment(db, ctx, id, {
+          amount: bill.grand_total, method: methods[n % methods.length], paid_date: istDate(),
+        });
+      }
+      // Bills are always issued today, so demo ones are moved back afterwards.
+      await db('bills').where({ id }).update({ bill_date: date });
+      await db('payments').where({ bill_id: id }).update({ paid_date: date });
+    }
+  }
+  // All that work would leave the demo shelves empty.
+  const empty = await db('items').where({ garage_id: ctx.garageId }).where('stock_qty', '<', 0);
+  for (const { id, stock_qty } of empty) {
+    await db.transaction((trx) =>
+      moveStock(trx, ctx, { itemId: id, change: 12_000 - stock_qty, reason: 'adjustment' }));
+  }
 }

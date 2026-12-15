@@ -14,7 +14,7 @@ export const showTime = (iso) => dayTime.format(new Date(iso));
 export const showPhone = (number) => `${number.slice(2, 7)} ${number.slice(7)}`;
 
 /** MH12AB1234 -> "MH 12 AB 1234" */
-export const showPlate = (regNo) =>
+export const showRegNo = (regNo) =>
   regNo.replace(/^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{4})$/, '$1 $2 $3 $4').replace('  ', ' ');
 
 export const STATUS = {

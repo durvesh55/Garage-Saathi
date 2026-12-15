@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { conflict, invalid, invalidField, notFound } from '../../lib/errors.js';
-import { now, paginate, whereContains } from '../../lib/query.js';
+import { now, orderFrom, paginate, whereContains } from '../../lib/query.js';
 import { estimateMessage, readyMessage } from '../../whatsapp/message.js';
 import { loadReference, priceBill, resolveLines } from '../bills/draft.js';
 import { insertBill } from '../bills/service.js';
@@ -29,14 +29,16 @@ async function staffNames(db, ids) {
   return new Map(rows.map((row) => [row.id, row.name]));
 }
 
-export async function listJobs(db, garageId, { q, status, assigned_to, vehicle_id, ...paging }) {
+export async function listJobs(db, garageId, { q, status, assigned_to, vehicle_id, sort, ...paging }) {
   const query = db('jobs').where({ garage_id: garageId });
   if (status === 'active') query.whereIn('status', ACTIVE);
   else if (status) query.where({ status });
   if (assigned_to) query.where({ assigned_to });
   if (vehicle_id) query.where({ vehicle_id });
   whereContains(query, ['customer_name', 'vehicle_reg_no', 'complaint'], q);
-  const { rows, ...page } = await paginate(query, paging, [{ column: 'id', order: 'desc' }]);
+  const { rows, ...page } = await paginate(
+    query, paging, orderFrom(sort, [{ column: 'id', order: 'desc' }])
+  );
   const names = await staffNames(db, rows.map((r) => r.assigned_to));
   return {
     jobs: rows.map((row) => toSummary({ ...row, assigned_name: names.get(row.assigned_to) })),

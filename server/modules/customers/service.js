@@ -34,8 +34,17 @@ export async function listCustomers(db, garageId, { q, ...paging }) {
     .where({ garage_id: garageId, deleted_at: null })
     .whereIn('customer_id', rows.map((c) => c.id))
     .orderBy('id');
+  const billing = await db('bills')
+    .where({ garage_id: garageId })
+    .whereIn('customer_id', rows.map((c) => c.id))
+    .whereIn('status', ['pending', 'partially_paid', 'paid'])
+    .groupBy('customer_id')
+    .select('customer_id', db.raw('SUM(grand_total - paid_total) AS owed'), db.raw('MAX(bill_date) AS last_bill'));
+  const billingOf = new Map(billing.map((row) => [row.customer_id, row]));
   const customers = rows.map((customer) => ({
     ...strip(customer),
+    owed: Number(billingOf.get(customer.id)?.owed ?? 0),
+    last_bill: billingOf.get(customer.id)?.last_bill ?? null,
     vehicles: vehicles.filter((v) => v.customer_id === customer.id).map(strip),
   }));
   return { customers, ...page };

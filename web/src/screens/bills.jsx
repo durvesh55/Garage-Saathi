@@ -1,36 +1,37 @@
 import { useState } from 'preact/hooks';
-import { Empty, Loaded, Page, Pager, StatusTag } from '../components/ui.jsx';
+import { DataTable, useSort } from '../components/data-table.jsx';
+import { Icon } from '../components/icons.jsx';
+import { Empty, Loaded, Page, Pager, RegNo, StatusTag } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { money, showDate, STATUS } from '../lib/format.js';
 import { useDebounced, useLoad } from '../lib/hooks.js';
 import { navigate } from '../lib/router.js';
 
-export const BillList = ({ bills }) => (
-  <ul class="list card">
-    {bills.map((bill) => (
-      <li key={bill.id}>
-        <a class="grow" href={`#/bills/${bill.id}`}>
-          <strong>{bill.customer_name}</strong> <StatusTag status={bill.status} />
-          <div class="sub">
-            {[bill.bill_no, bill.vehicle_reg_no, showDate(bill.bill_date ?? bill.created_at)].filter(Boolean).join(' · ')}
-          </div>
-        </a>
-        <div class="amount">
-          {money(bill.grand_total)}
-          {bill.status === 'partially_paid' && <div class="sub">{money(bill.balance)} due</div>}
-        </div>
-      </li>
-    ))}
-  </ul>
+const COLUMNS = [
+  { key: 'no', label: 'Bill', nowrap: true, phone: 'off', show: (b) => b.bill_no ?? 'Draft' },
+  { key: 'date', label: 'Date', sort: 'bill_date', descFirst: true, nowrap: true, show: (b) => showDate(b.bill_date ?? b.created_at) },
+  { key: 'customer', label: 'Customer', sort: 'customer_name', phone: 'title', show: (b) => b.customer_name },
+  { key: 'vehicle', label: 'Vehicle', sort: 'vehicle_reg_no', show: (b) => b.vehicle_reg_no && <RegNo regNo={b.vehicle_reg_no} /> },
+  { key: 'status', label: 'Status', sort: 'status', phone: 'lead', show: (b) => <StatusTag status={b.status} /> },
+  {
+    key: 'due', label: 'Due', numeric: true, phone: 'off',
+    show: (b) => (['pending', 'partially_paid'].includes(b.status) ? money(b.balance) : ''),
+  },
+  { key: 'total', label: 'Total', sort: 'grand_total', descFirst: true, numeric: true, phone: 'end', show: (b) => money(b.grand_total) },
+];
+
+export const BillTable = ({ bills, ...sorting }) => (
+  <DataTable label="Bills" columns={COLUMNS} rows={bills} href={(bill) => `#/bills/${bill.id}`} {...sorting} />
 );
 
 export function Bills({ status }) {
   const [text, setText] = useState('');
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useSort('', () => setPage(1));
   const q = useDebounced(text.trim());
-  const state = useLoad(() => api.get('/bills', { q, status, page }), [q, status, page]);
+  const state = useLoad(() => api.get('/bills', { q, status, page, sort }), [q, status, page, sort]);
   return (
-    <Page title="Bills" actions={<a class="button primary" href="#/bills/new">New bill</a>}>
+    <Page title="Bills" actions={<a class="button primary" href="#/bills/new"><Icon name="plus" />New bill</a>}>
       <div class="filters">
         <input
           type="search" aria-label="Search bills" placeholder="Bill number, customer or vehicle"
@@ -50,8 +51,8 @@ export function Bills({ status }) {
       </div>
       <Loaded state={state}>
         {(data) => data.bills.length
-          ? <><BillList bills={data.bills} /><Pager data={data} onPage={setPage} /></>
-          : <Empty>{q || status ? 'No bills match.' : 'No bills yet.'}</Empty>}
+          ? <><BillTable bills={data.bills} sort={sort} onSort={setSort} /><Pager data={data} onPage={setPage} /></>
+          : <Empty icon="bill">{q || status ? 'No bills match.' : 'No bills yet.'}</Empty>}
       </Loaded>
     </Page>
   );

@@ -22,6 +22,13 @@ export async function paginate(query, { page, limit }, orderBy) {
   return { rows, total: Number(total), page, limit };
 }
 
+/** Turns "name" or "-name" into an order, with the newest first among equals. */
+export function orderFrom(sort, fallback) {
+  if (!sort) return fallback;
+  const order = sort.startsWith('-') ? 'desc' : 'asc';
+  return [{ column: sort.replace('-', ''), order }, { column: 'id', order: 'desc' }];
+}
+
 /** PostgreSQL returns SUM and COUNT as text, so convert the named columns. */
 export function toNumbers(row, columns) {
   const result = { ...row };

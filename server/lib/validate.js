@@ -62,6 +62,10 @@ export const gstRate = (config) =>
 const idSchema = z.object({ id: z.coerce.number().int().positive() });
 export const idParam = (req) => parse(idSchema, req.params).id;
 
+/** Accepts any of the columns, or one with a minus in front for largest first. */
+export const sortBy = (...columns) =>
+  z.enum(columns.flatMap((column) => [column, `-${column}`])).optional();
+
 export const queryFlag = z.enum(['true', 'false']).transform((value) => value === 'true');
 export const paging = {
   page: z.coerce.number().int().min(1).default(1),
