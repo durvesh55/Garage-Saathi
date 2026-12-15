@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { Icon, Wordmark } from '../components/icons.jsx';
+import { Icon } from '../components/icons.jsx';
+import { Logo, TAGLINE } from '../components/logo.jsx';
 import { Browser, Phone } from '../components/screens.jsx';
 import { ThemeButton } from '../components/theme-button.jsx';
 
@@ -69,14 +70,14 @@ const Chat = () => (
 
 export function Landing() {
   const page = useRef();
-  useEffect(() => { document.title = 'Garage Saathi · Job cards and GST bills for auto garages'; }, []);
+  useEffect(() => { document.title = `Garage Saathi · ${TAGLINE}`; }, []);
   // The address after "#" belongs to the app's own pages, so these scroll instead.
   const go = (id) => () => page.current.querySelector(`#${id}`).scrollIntoView();
 
   return (
     <div class="site" ref={page}>
       <header class="site-bar">
-        <a class="brand" href="#/" aria-label="Garage Saathi, home"><Wordmark /></a>
+        <a class="brand" href="#/" aria-label="Garage Saathi, home"><Logo size={46} /></a>
         <nav aria-label="On this page">
           <button class="plain" onClick={go('features')}>Features</button>
           <button class="plain" onClick={go('steps')}>How it works</button>
@@ -89,7 +90,7 @@ export function Landing() {
 
       <main>
         <section class="hero glow">
-          <p class="pill"><b>New</b> Job cards, estimates and UPI bills in one app</p>
+          <p class="pill"><b>{TAGLINE}</b></p>
           <h1>Run your garage.<br /><span class="marked">Skip the paperwork.</span></h1>
           <p class="lead">Job cards, GST bills, UPI payments and spare parts in one place, on your computer and your phone.</p>
           <div class="actions"><Start /><button onClick={go('steps')}>See how it works</button></div>
@@ -206,7 +207,7 @@ export function Landing() {
       <p class="wordmark" aria-hidden="true">Garage<span>Saathi</span></p>
       <footer class="site-foot">
         <div>
-          <span class="brand" role="img" aria-label="Garage Saathi"><Wordmark /></span>
+          <span class="brand" role="img" aria-label="Garage Saathi"><Logo size={46} tagline /></span>
           <p class="sub">Job cards, GST bills and stock for auto garages.</p>
         </div>
         <nav aria-label="Features">

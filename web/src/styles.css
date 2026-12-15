@@ -41,7 +41,7 @@
 [hidden] { display: none !important; }
 body { margin: 0; }
 h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; padding: 0; }
-h1, h2, .brand, .kpi dd:not(.sub) { font-family: var(--display); letter-spacing: -.015em; }
+h1, h2, .kpi dd:not(.sub) { font-family: var(--display); letter-spacing: -.015em; }
 h1 { font-size: 1.65rem; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
 h2 { font-size: 1.1rem; font-weight: 650; }
 h3 { font-size: 1rem; }
@@ -122,9 +122,24 @@ details > .field + .field { margin-top: .75rem; }
   border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: .55rem; margin-right: auto; color: var(--ink); font-size: 1.2rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
-.logotype { color: #f0642a; font: 800 1.55rem/1 var(--display); letter-spacing: -.045em; }
-.logotype span { color: light-dark(#1d5fd1, #4f8df5); }
-.logo { flex: none; width: 30px; height: 30px; }
+/* The logo: its colours follow the theme */
+:root {
+  --logo-orange: #f77a0f;
+  --logo-blue: light-dark(#1666e0, #1d7bff);
+  --logo-blue-text: light-dark(#1666e0, #3d8bff);
+  --logo-car: light-dark(#10151f, #fff);
+}
+.lockup { display: inline-flex; align-items: center; gap: .6rem; }
+.lockup-text { display: grid; gap: .18rem; }
+.logotype { color: var(--logo-orange); font: 800 1.5rem/1 'Figtree Variable', system-ui, sans-serif; letter-spacing: -.035em; }
+.logotype span { color: var(--logo-blue-text); }
+.tagline { color: var(--muted); font-size: .78rem; font-weight: 600; letter-spacing: .01em; line-height: 1.1; white-space: normal; }
+.logomark { flex: none; display: block; }
+.lm-roof { fill: none; stroke: var(--logo-orange); stroke-width: 44; stroke-linecap: round; stroke-linejoin: round; }
+.lm-wall { fill: none; stroke: var(--logo-orange); stroke-width: 34; }
+.lm-base { fill: none; stroke: var(--logo-blue); stroke-width: 34; }
+.lm-car { fill: var(--logo-car); }
+.lm-wrench { fill: var(--logo-blue); }
 .topbar nav { display: none; }
 .topbar button { padding: 0 .7rem; border-color: transparent; background: none; }
 .topbar .branch { border-color: var(--line); }

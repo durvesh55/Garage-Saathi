@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { Icon, Wordmark } from '../components/icons.jsx';
+import { Icon } from '../components/icons.jsx';
+import { Logo } from '../components/logo.jsx';
 import { Browser } from '../components/screens.jsx';
 import { ThemeButton } from '../components/theme-button.jsx';
 import { ActionForm, bind, ErrorBox, Field } from '../components/ui.jsx';
@@ -15,7 +16,7 @@ const MODES = {
 export const Pitch = ({ children }) => (
   <div class="login">
     <div class="pitch glow">
-      <a class="brand" href="#/" aria-label="Garage Saathi, home"><Wordmark /></a>
+      <a class="brand" href="#/" aria-label="Garage Saathi, home"><Logo size={46} tagline /></a>
       <ThemeButton />
       <h2>Your whole garage on one screen</h2>
       <ul class="points">

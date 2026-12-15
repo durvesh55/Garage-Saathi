@@ -41,7 +41,3 @@ export const Icon = ({ name }) => (
   </svg>
 );
 
-export const Logo = () => <img class="logo" src="/icon.svg" alt="" />;
-
-/** The name in two colours, used as the logo in headers. */
-export const Wordmark = () => <span class="logotype" aria-hidden="true">Garage<span>Saathi</span></span>;

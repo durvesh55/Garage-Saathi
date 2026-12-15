@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#257de0"/><path d="M136 96h240v322l-60-36-60 36-60-36-60 36z" fill="#fff"/><path d="M190 312v-54M256 312V196M322 312v-84" stroke="#257de0" stroke-width="34" stroke-linecap="round"/><path d="M322 312v-84" stroke="#f47230" stroke-width="34" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17265a"/><stop offset="1" stop-color="#0a1129"/></linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="url(#bi)"/><rect x="3" y="3" width="506" height="506" rx="109" fill="none" stroke="#2a4a9a" stroke-width="6"/>
+  <g transform="translate(256 256) scale(0.76) translate(-256 -256)"><defs>
+  <mask id="gi"><rect width="512" height="512" fill="#fff"/><g fill="#000">
+    <g transform="translate(256 340) scale(.92) translate(-256 -311)"><path d="M184 296L204 252Q210 240 228 240H284Q302 240 308 252L328 296Z"/><path d="M138 324Q170 312 210 322L204 342Q168 338 142 348Z"/><path d="M374 324Q342 312 302 322L308 342Q344 338 370 348Z"/><rect x="230" y="354" width="52" height="16" rx="8"/><rect x="196" y="376" width="120" height="9" rx="4.5"/></g>
+    <g transform="translate(392 432) rotate(36) scale(.56) translate(-256 -256)" stroke="#000" stroke-width="46" stroke-linejoin="round"><circle cx="256" cy="150" r="78"/><rect x="234" y="170" width="44" height="180" rx="22"/></g></g></mask>
+  <mask id="ji"><rect width="512" height="512" fill="#fff"/><rect x="222" y="58" width="68" height="92" rx="12" fill="#000"/></mask></defs>
+  <path d="M50 236L256 64L462 236" fill="none" stroke="#f77a0f" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+  <g mask="url(#gi)"><g transform="translate(256 340) scale(.92) translate(-256 -311)" fill="#fff"><path d="M160 300L190 244Q202 224 228 224H284Q310 224 322 244L352 300Z"/><rect x="120" y="292" width="272" height="106" rx="36"/><rect x="100" y="302" width="32" height="22" rx="9"/><rect x="380" y="302" width="32" height="22" rx="9"/></g></g>
+  <g transform="translate(392 432) rotate(36) scale(.56) translate(-256 -256)"><g mask="url(#ji)" fill="#1d7bff"><circle cx="256" cy="150" r="78"/><rect x="234" y="170" width="44" height="180" rx="22"/></g></g></g></svg>

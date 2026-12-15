@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { BranchDialog } from './components/branches.jsx';
-import { Icon, Wordmark } from './components/icons.jsx';
+import { Icon } from './components/icons.jsx';
+import { Logo } from './components/logo.jsx';
 import { Dialog, Empty, ErrorBox, Page, Toast } from './components/ui.jsx';
 import { api, setSignedOutHandler } from './lib/api.js';
 import { Session } from './lib/hooks.js';
@@ -159,7 +160,7 @@ function Shell({ route: { parts: [section, id, action] }, session, children }) {
     <div class={editing ? undefined : 'with-nav'}>
       {session.demo && <p class="demo-bar">Demo copy: what you add here is cleared when the server restarts.</p>}
       <header class="topbar">
-        <a class="brand" href="#/" aria-label="Garage Saathi, home"><Wordmark /></a>
+        <a class="brand" href="#/" aria-label="Garage Saathi, home"><Logo size={44} /></a>
         <nav aria-label="Main">{links.map(link)}</nav>
         {branch}
         <button class="wide-only" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>{themeIcon}</button>
