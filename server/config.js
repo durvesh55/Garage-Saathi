@@ -16,6 +16,15 @@ function gstRates(text) {
   });
 }
 
+// Bill links are built by joining paths to this, so it has no trailing slash.
+function baseUrl(text) {
+  if (!text) return null;
+  if (!URL.canParse(text) || !/^https?:$/.test(new URL(text).protocol)) {
+    throw new Error(`PUBLIC_BASE_URL must be a full web address, got "${text}"`);
+  }
+  return text.replace(/\/+$/, '');
+}
+
 export function loadConfig(env = process.env) {
   return {
     production: env.NODE_ENV === 'production',
@@ -25,6 +34,15 @@ export function loadConfig(env = process.env) {
     sessionDays: integer(env, 'SESSION_DAYS', 14),
     trustProxy: integer(env, 'TRUST_PROXY', 0),
     gstRates: gstRates(env.GST_RATES || '0,5,12,18,28'),
+    publicBaseUrl: baseUrl(env.PUBLIC_BASE_URL),
+    whatsapp: {
+      provider: env.WHATSAPP_PROVIDER || 'link',
+      cloud: {
+        accessToken: env.WHATSAPP_CLOUD_ACCESS_TOKEN,
+        phoneNumberId: env.WHATSAPP_CLOUD_PHONE_NUMBER_ID,
+        apiVersion: env.WHATSAPP_CLOUD_API_VERSION,
+      },
+    },
     bcryptRounds: 12,
     loginAttemptsPer15Min: 20,
   };

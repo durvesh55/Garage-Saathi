@@ -6,6 +6,7 @@ import { Loaded } from './ui.jsx';
 
 const ACTIONS = {
   created: 'Created', updated: 'Edited', issued: 'Issued', payment_added: 'Payment recorded', cancelled: 'Cancelled',
+  whatsapp_opened: 'WhatsApp message opened', whatsapp_sent: 'Sent on WhatsApp',
 };
 const DISCOUNTS = { none: 'none', amount: 'amount', percent: 'percentage' };
 // field: [label, format]

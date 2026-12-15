@@ -1,0 +1,40 @@
+import { conflict, notFound } from '../../lib/errors.js';
+import { renderBillPdf } from '../../pdf/billPdf.js';
+import { billMessage } from '../../whatsapp/message.js';
+import { logChange } from './audit.js';
+import { getBill } from './service.js';
+
+/** Finds a bill from the unguessable token in a customer's link. */
+export async function getBillByToken(db, token) {
+  const row = await db('bills').where({ public_token: token }).first('id', 'garage_id');
+  if (!row) throw notFound('Bill');
+  return getBill(db, row.garage_id, row.id);
+}
+
+export async function sendPdf(res, bill) {
+  if (bill.status === 'draft') throw conflict('Issue the bill before making a PDF');
+  const pdf = await renderBillPdf(bill);
+  res
+    .type('application/pdf')
+    .set({
+      'Content-Disposition': `inline; filename="${bill.bill_no.replaceAll('/', '-')}.pdf"`,
+      // Payments and cancelling change the bill, and it holds personal details.
+      'Cache-Control': 'private, no-store',
+    })
+    .send(pdf);
+}
+
+export async function sendOnWhatsApp(db, config, sender, ctx, id) {
+  const bill = await getBill(db, ctx.garageId, id);
+  if (bill.status === 'draft') throw conflict('Issue the bill before sending it');
+  if (bill.status === 'cancelled') throw conflict('This bill is cancelled');
+
+  const { public_token } = await db('bills').where({ id }).first('public_token');
+  const pdfUrl = config.publicBaseUrl && `${config.publicBaseUrl}/b/${public_token}`;
+  const result = await sender.send({
+    to: bill.customer.whatsapp, text: billMessage(bill, pdfUrl),
+  });
+  // With a link we only know that WhatsApp was opened, not that staff pressed send.
+  await logChange(db, ctx, id, result.type === 'sent' ? 'whatsapp_sent' : 'whatsapp_opened');
+  return result;
+}

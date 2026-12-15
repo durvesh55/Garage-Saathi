@@ -2,7 +2,7 @@
 
 Billing and parts management for small Indian auto garages. "Garage Saathi" is a placeholder name.
 
-**Status:** the API and web screens are built. The PDF bill and WhatsApp sending come next.
+**Status:** everything planned for phase 1 is built. Job cards, estimates, online payments and multi-branch are not.
 
 ## Setup
 
@@ -52,11 +52,39 @@ Every number is a whole number, so amounts are never rounded by accident.
 - **Cancelling** keeps the bill and its number, returns the stock and voids its payments. Cancelled bills are left out of totals and reports.
 - A garage with no GSTIN in its settings charges no GST.
 
+## PDF bills and WhatsApp
+
+An issued bill has a **View PDF** button and a **Send on WhatsApp** button. The second opens WhatsApp with the customer and message filled in, and staff press send.
+
+WhatsApp links can only carry text, so the PDF goes as a link. That link only works if customers can reach the app:
+
+1. Host the app at an https address.
+2. Set `PUBLIC_BASE_URL` in `.env` to that address, then restart.
+
+Until then, messages contain the bill details without a link. Anyone who has a bill's link can open that bill, so treat the links as private.
+
+PDFs can show English, Hindi and Marathi. Other Indian scripts need another Noto font added in `server/pdf/text.js`.
+
+### Switching the WhatsApp provider
+
+Set `WHATSAPP_PROVIDER` in `.env` and restart.
+
+| Value | What happens |
+|---|---|
+| `link` (default) | Opens WhatsApp with the message ready. Needs no account |
+| `cloud` | For the WhatsApp Business Cloud API. It reads the `WHATSAPP_CLOUD_*` settings but **cannot send yet**. `server/whatsapp/cloudSender.js` explains what is left |
+
+## Going live
+
+Set `NODE_ENV=production` and serve the app over https, because sign-in cookies are then sent only over https. If it sits behind a proxy, set `TRUST_PROXY=1`. Back up the database file in `data/` regularly.
+
 ## Code layout
 
 - `web/src/`: the screens, in Preact. `screens/` has one file per screen, with shared parts in `components/` and `lib/`
 - `shared/`: money, GST, phone, GSTIN and date rules, for both the server and the browser
 - `server/modules/`: one folder per feature, with `routes.js` for HTTP and validation and `service.js` for the rules
+- `server/pdf/`: the PDF bill and its fonts (Noto Sans, under the licence in `fonts/OFL.txt`)
+- `server/whatsapp/`: the message text and the two senders
 - `server/db/`: connection, migrations and seed
 - `tests/unit/` and `tests/api/`
 

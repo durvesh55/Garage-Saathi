@@ -9,6 +9,7 @@ import { listChanges } from './audit.js';
 import {
   addPayment, cancelBill, createBill, deleteDraft, getBill, issueBill, listBills, updateBill,
 } from './service.js';
+import { sendOnWhatsApp, sendPdf } from './sharing.js';
 
 const id = z.number().int().positive();
 
@@ -55,7 +56,7 @@ const paymentSchema = z.strictObject({
 });
 const cancelSchema = z.strictObject({ reason: text(300) });
 
-export function billRoutes({ db, config }) {
+export function billRoutes({ db, config, sender }) {
   const router = Router();
   const schema = billSchema(config);
 
@@ -87,6 +88,12 @@ export function billRoutes({ db, config }) {
   router.post('/:id/cancel', managers, async (req, res) => {
     const { reason } = parse(cancelSchema, req.body);
     res.json({ bill: await cancelBill(db, req.ctx, idParam(req), reason) });
+  });
+  router.get('/:id/pdf', async (req, res) => {
+    await sendPdf(res, await getBill(db, req.ctx.garageId, idParam(req)));
+  });
+  router.post('/:id/whatsapp', managers, async (req, res) => {
+    res.json(await sendOnWhatsApp(db, config, sender, req.ctx, idParam(req)));
   });
   router.get('/:id/audit', managers, async (req, res) => {
     const billId = idParam(req);

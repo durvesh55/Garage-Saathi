@@ -5,10 +5,10 @@ import {
 } from '../components/bill-dialogs.jsx';
 import { ChangeLog } from '../components/change-log.jsx';
 import { Totals } from '../components/totals.jsx';
-import { Loaded, notify, Page, StatusTag } from '../components/ui.jsx';
+import { ErrorBox, Loaded, notify, Page, StatusTag } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { METHODS, money, showDate, showPhone } from '../lib/format.js';
-import { useLoad, useSession } from '../lib/hooks.js';
+import { useAction, useLoad, useSession } from '../lib/hooks.js';
 
 const DIALOGS = { pay: PaymentDialog, issue: IssueDialog, cancel: CancelDialog, delete: DeleteDraftDialog };
 
@@ -18,6 +18,7 @@ export function BillDetail({ id }) {
   const state = useLoad(() => api.get(`/bills/${id}`), [id]);
   const bill = state.data?.bill;
   const isDraft = bill?.status === 'draft';
+  const canSend = canManage && bill && !isDraft && bill.status !== 'cancelled';
   const canPay = canManage && ['pending', 'partially_paid'].includes(bill?.status);
   const ActiveDialog = DIALOGS[dialog];
 
@@ -30,17 +31,19 @@ export function BillDetail({ id }) {
           {isDraft && canManage && bill.lines.length > 0 && (
             <button class="primary" onClick={() => setDialog('issue')}>Issue bill</button>
           )}
-          {canPay && <button class="primary" onClick={() => setDialog('pay')}>Record payment</button>}
+          {!isDraft && <a class="button" href={`/api/bills/${id}/pdf`} target="_blank">View PDF</a>}
+          {canPay && <button onClick={() => setDialog('pay')}>Record payment</button>}
         </>
       )}
     >
       <Loaded state={state}>
         {() => (
           <>
+            {canSend && <WhatsAppButton id={id} onSent={state.reload} />}
             <BillHeader bill={bill} />
             <BillLines bill={bill} />
             {!isDraft && <Payments bill={bill} />}
-            {canManage && <ChangeLog id={id} version={bill.updated_at} />}
+            {canManage && <ChangeLog id={id} version={state.data} />}
             <div class="actions">
               {isDraft && <button class="danger-text" onClick={() => setDialog('delete')}>Delete draft</button>}
               {!isDraft && canManage && bill.status !== 'cancelled' && (
@@ -57,6 +60,32 @@ export function BillDetail({ id }) {
         )}
       </Loaded>
     </Page>
+  );
+}
+
+function WhatsAppButton({ id, onSent }) {
+  const action = useAction(async (tab) => {
+    try {
+      const result = await api.post(`/bills/${id}/whatsapp`);
+      if (result.type === 'link') (tab ?? window).location.href = result.url;
+      else {
+        tab?.close();
+        notify('Sent on WhatsApp');
+      }
+    } catch (error) {
+      tab?.close();
+      throw error;
+    }
+    onSent();
+  });
+  return (
+    <>
+      {/* The tab must open during the tap itself, or phones block it as a pop-up. */}
+      <button class="primary wide" disabled={action.busy} onClick={() => action.run(window.open('', '_blank'))}>
+        {action.busy ? 'Opening…' : 'Send on WhatsApp'}
+      </button>
+      <ErrorBox error={action.error} />
+    </>
   );
 }
 
