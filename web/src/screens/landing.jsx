@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
+import { InstallButton } from '../components/install-button.jsx';
 import { LanguageButton } from '../components/language-button.jsx';
 import { Icon } from '../components/icons.jsx';
 import { Logo, TAGLINE } from '../components/logo.jsx';
@@ -95,7 +96,7 @@ export function Landing() {
           <p class="pill"><b>{TAGLINE}</b></p>
           <h1>Run your garage.<br /><span class="marked">Skip the paperwork.</span></h1>
           <p class="lead">Job cards, GST bills, UPI payments and spare parts in one place, on your computer and your phone.</p>
-          <div class="actions"><Start /><button onClick={go('steps')}>See how it works</button></div>
+          <div class="actions"><Start /><InstallButton /><button onClick={go('steps')}>See how it works</button></div>
           <div class="devices"><Browser /><Phone show="home" /></div>
         </section>
 

@@ -16,6 +16,12 @@ export const HINDI = {
   'Garage Saathi, home': 'गैराज साथी, होम', '{} · Garage Saathi': '{} · गैराज साथी',
   'Demo copy: what you add here is cleared when the server restarts.': 'डेमो कॉपी: सर्वर दोबारा चालू होने पर यहाँ जोड़ा हुआ मिट जाता है।',
 
+  'Install app': 'ऐप इंस्टॉल करें', 'Install the app': 'ऐप इंस्टॉल करें', 'Android (Chrome):': 'एंड्रॉइड (Chrome):', 'iPhone (Safari):': 'iPhone (Safari):',
+  'Computer (Chrome or Edge):': 'कंप्यूटर (Chrome या Edge):',
+  'tap ⋮ at the top, then “Install app” or “Add to Home screen”.': 'ऊपर ⋮ दबाएँ, फिर “Install app” या “Add to Home screen” चुनें।',
+  'tap the Share button, then “Add to Home Screen”.': 'Share बटन दबाएँ, फिर “Add to Home Screen” चुनें।',
+  'click the install icon at the right of the address bar.': 'एड्रेस बार में दाईं ओर इंस्टॉल का निशान दबाएँ।',
+
   // Shared words
   'Customer': 'ग्राहक', 'Vehicle': 'गाड़ी', 'Name': 'नाम', 'Phone': 'फ़ोन', 'Date': 'तारीख', 'Day': 'दिन',
   'Amount': 'रकम', 'Method': 'तरीका', 'Status': 'स्थिति', 'Total': 'कुल', 'Note': 'नोट', 'Number': 'नंबर',

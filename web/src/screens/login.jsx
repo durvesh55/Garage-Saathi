@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { InstallButton } from '../components/install-button.jsx';
 import { LanguageButton } from '../components/language-button.jsx';
 import { Icon } from '../components/icons.jsx';
 import { Logo } from '../components/logo.jsx';
@@ -28,7 +29,7 @@ export const Pitch = ({ children }) => (
       <Browser />
     </div>
     <main>
-      <LanguageButton class="plain" />
+      <div class="actions"><LanguageButton class="plain" /><InstallButton class="plain" /></div>
       {children}
     </main>
   </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { BranchDialog } from './components/branches.jsx';
 import { Icon } from './components/icons.jsx';
+import { InstallButton } from './components/install-button.jsx';
 import { LanguageButton } from './components/language-button.jsx';
 import { Logo } from './components/logo.jsx';
 import { Dialog, Empty, ErrorBox, Page, Toast } from './components/ui.jsx';
@@ -198,6 +199,7 @@ function Shell({ route: { parts: [section, id, action] }, session, children }) {
             {rest.map(([name, label, icon]) => (
               <a key={name} class="button plain" href={`#/${name}`} onClick={() => setDialog(null)}><Icon name={icon} />{label}</a>
             ))}
+            <InstallButton class="plain" />
             <LanguageButton class="plain" />
             <button class="plain" onClick={toggleTheme}>{themeIcon}{themeLabel}</button>
             <button class="plain" onClick={session.signOut}><Icon name="out" />Sign out</button>
