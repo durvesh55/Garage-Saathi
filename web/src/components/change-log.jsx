@@ -1,5 +1,6 @@
 import { qtyText } from '../../../shared/decimal.js';
 import { api } from '../lib/api.js';
+import { t } from '../lib/i18n.js';
 import { METHODS, money, showDate, showTime, STATUS } from '../lib/format.js';
 import { useLoad } from '../lib/hooks.js';
 import { Loaded } from './ui.jsx';
@@ -24,26 +25,26 @@ const FIELDS = {
   status: ['Status', (value) => STATUS[value]],
   reason: ['Reason'],
 };
-const lineText = (l) => `${l.name} × ${qtyText(l.qty)} at ${money(l.unit_price)}`;
+const lineText = (l) => `${l.name} × ${qtyText(l.qty)} ${t('at')} ${money(l.unit_price)}`;
 
 function describe({ changes }) {
   const parts = [];
   for (const [field, value] of Object.entries(changes)) {
     if (!FIELDS[field]) continue;
     const [label, format = String] = FIELDS[field];
-    const show = (v) => (v === null || v === '' ? 'none' : format(v));
+    const show = (v) => (v === null || v === '' ? t('none') : t(format(v)));
     parts.push(
       value && typeof value === 'object'
-        ? `${label}: ${show(value.from)} → ${show(value.to)}`
-        : `${label}: ${show(value)}`
+        ? `${t(label)}: ${show(value.from)} → ${show(value.to)}`
+        : `${t(label)}: ${show(value)}`
     );
   }
   if (changes.lines) {
     const [from, to] = [changes.lines.from.map(lineText), changes.lines.to.map(lineText)];
     const removed = from.filter((l) => !to.includes(l));
     const added = to.filter((l) => !from.includes(l));
-    if (removed.length) parts.push(`Removed: ${removed.join(', ')}`);
-    if (added.length) parts.push(`Added: ${added.join(', ')}`);
+    if (removed.length) parts.push(t(`Removed: ${removed.join(', ')}`));
+    if (added.length) parts.push(t(`Added: ${added.join(', ')}`));
   }
   return parts.join(' · ');
 }
@@ -59,7 +60,7 @@ export function ChangeLog({ id, version }) {
             {changes.map((change) => (
               <li key={change.id}>
                 <div class="grow">
-                  {ACTIONS[change.action]} by {change.user_name}
+                  {t(ACTIONS[change.action])} · {change.user_name}
                   <div class="sub">{describe(change)}</div>
                 </div>
                 <span class="sub">{showTime(change.created_at)}</span>

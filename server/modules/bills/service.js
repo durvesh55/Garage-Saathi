@@ -6,6 +6,7 @@ import { now, orderFrom, paginate, whereContains } from '../../lib/query.js';
 import { deductForBill, returnForBill } from '../stock/service.js';
 import { diffBill, logChange } from './audit.js';
 import { buildDraft, priceBill, snapshotCustomer, snapshotGarage } from './draft.js';
+import { applyAdvances } from '../money/advances.js';
 import { setNextService } from '../reminders/service.js';
 import { nextBillNumber } from './numbering.js';
 
@@ -166,6 +167,7 @@ export async function issueBill(db, ctx, id) {
 
     const warnings = await deductForBill(trx, ctx, id, lines);
     await logChange(trx, ctx, id, 'issued', { bill_no, grand_total: totals.grand_total });
+    await applyAdvances(trx, ctx, id);
     return { bill: await getBill(trx, ctx.garageId, id), warnings };
   });
 }

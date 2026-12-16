@@ -48,7 +48,7 @@ export function BillDetail({ id }) {
             <div class="stack">
               <section class="card pad">
                 <Totals bill={bill} />
-                {canSend && (
+                {canSend && bill.customer.whatsapp && (
                   <WhatsAppButton path={`/bills/${id}/whatsapp`} label="Send on WhatsApp" onSent={state.reload} />
                 )}
               </section>

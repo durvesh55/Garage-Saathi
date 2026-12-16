@@ -1,7 +1,7 @@
 import { now } from '../../lib/query.js';
 
 /** Changes an item's stock and records why. Must run inside a transaction. */
-export async function moveStock(trx, ctx, { itemId, billId = null, change, reason, note = '' }) {
+export async function moveStock(trx, ctx, { itemId, billId = null, purchaseId = null, change, reason, note = '' }) {
   await trx('items')
     .where({ garage_id: ctx.garageId, id: itemId })
     .increment('stock_qty', change);
@@ -9,6 +9,7 @@ export async function moveStock(trx, ctx, { itemId, billId = null, change, reaso
     garage_id: ctx.garageId,
     item_id: itemId,
     bill_id: billId,
+    purchase_id: purchaseId,
     qty_change: change,
     reason,
     note,

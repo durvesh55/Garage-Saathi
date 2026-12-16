@@ -122,6 +122,47 @@ Set `WHATSAPP_PROVIDER` in `.env` and restart.
 
 The public front page shows real screenshots of the app, in light and dark, in `web/src/assets` (`home-wide`, `home-phone`, `jobs-phone`, each with a `-dark` copy). When the screens change, seed a fresh database with `npm run db:seed -- --history`, start the server, sign in as the demo owner, and take 1280x800 and 390x800 screenshots of Home and Jobs in both colour schemes. Save them as WebP under the same names, then rebuild with `npm run build`.
 
+## Cash book, purchases and advances
+
+**Cash book** (owners and managers) has three parts:
+
+- **Day book:** money received and paid out on a day. Bill payments and advances appear by themselves; add expenses and other money by hand. Entries are voided, never deleted. **Send today's summary** opens WhatsApp with the day's totals.
+- **Purchases:** parts bought. Saving one adds the stock and records what was paid. Cancelling takes the stock back.
+- **Suppliers:** what is still owed to each one. Pay later with **Money out > Supplier payment**.
+
+On a job card, **Take advance** records money before the bill. It goes onto the bill when the bill is issued, and shows on the estimate message.
+
+## Photos and speaking
+
+- A job card can hold up to 8 photos. The customer sees them on the estimate link before approving.
+- **Speak** turns speech into text in Hindi, Marathi or English, for the complaint and for the AI helper note. It uses the browser's speech service (in Chrome, Google's), needs a connection, and is hidden on browsers without it.
+- Photos are stored in the database. With many garages, move them to file storage.
+
+## Front desk and customers
+
+- **Counter sale** (Bills screen): a bill for someone who leaves no details. It has no WhatsApp
+  send and is left out of reminders and the customer list.
+- **Appointments** (from the Jobs screen): the garage gets a booking page link to share. Requests
+  wait until someone accepts them. Visits can be up to 60 days ahead, and at most 50 requests can
+  wait at once.
+- **Live tracking** (job card): the customer sees the stage the work has reached. The tracking link
+  and the estimate link use the same token. Sending it on WhatsApp needs `PUBLIC_BASE_URL`.
+- **Ratings:** the bill link asks for 1 to 5 stars, once. See them under Reports, Feedback.
+- **Wishes and offers** (Reminders screen): write one message and open it for each customer in
+  WhatsApp. Nothing is sent automatically.
+- **Purchase orders** (Cash book, Orders): send an order to a supplier on WhatsApp. "Received"
+  records the purchase and adds the stock.
+- **Staff salary** (Settings): set a monthly salary and record what was paid. Payments go into the
+  cash book.
+- **Reports:** stock, jobs, vehicles and feedback sit beside the money reports.
+
+## Hindi
+
+The **हिंदी** button (top bar, "More" on phones, and customer pages) switches the screens to Hindi.
+The choice is kept on that device. The words are in `web/src/lib/hindi.js`, keyed by the English
+text; a phrase missing there shows in English. Estimates, bills and reminders sent to customers,
+and PDFs, stay in English. Have a Hindi speaker at the garage check the wording.
+
 ## Reminders
 
 Open **Reminders** (owners and managers). It has two lists:
@@ -174,7 +215,7 @@ Limits to know about:
 
 ## Going live
 
-Set `NODE_ENV=production` and serve the app over https, because sign-in cookies are then sent only over https. If it sits behind a proxy, set `TRUST_PROXY=1`. Back up the database file in `data/` regularly.
+Set `NODE_ENV=production` and serve the app over https, because sign-in cookies are then sent only over https. If it sits behind a proxy, set `TRUST_PROXY=1`. Back up the database regularly (see below).
 
 ## Code layout
 
@@ -186,6 +227,33 @@ Set `NODE_ENV=production` and serve the app over https, because sign-in cookies 
 - `server/db/`: connection, migrations and seed
 - `tests/unit/` and `tests/api/`
 
-## Moving to PostgreSQL
+## Putting it online (Vercel and PostgreSQL)
 
-The schema and queries avoid SQLite-only features, but have not been run on PostgreSQL yet. To try it, run `npm install pg` and set `DATABASE_URL=postgres://...`.
+1. Create a PostgreSQL database (for example at neon.tech), in a region near India. Copy its
+   connection address. It contains the password, so never commit it.
+2. In the Vercel project, under Settings, Environment Variables, add for Production:
+   `DATABASE_URL` (that address, ending `?sslmode=require`) and `NODE_ENV=production`. Set the
+   function region close to the database.
+3. Redeploy. Demo mode switches off by itself and the tables are created on the first visit.
+4. Open the site and register the garage. Then add `ALLOW_SIGNUP=false` and redeploy, so that
+   strangers cannot create garages.
+5. On each phone: open the site, then **Install app** (Android, Chrome) or Share,
+   **Add to Home Screen** (iPhone, Safari).
+
+To move what is already on this computer instead of starting empty, do this before step 4, and do
+not register: `npm run db:copy -- data/garage.sqlite "postgres://..."`.
+
+Vercel's free plan is for non-commercial use, so a garage that relies on the app needs a paid plan
+or another Node host.
+
+## Backups and PostgreSQL
+
+`npm run db:copy -- <from> <to>` copies everything between two databases, each a SQLite file or a
+`postgres://` address. The destination must be empty. Sign-ins and reset links are not copied.
+
+- Back up: `npm run db:copy -- "postgres://..." data/backup/2026-12-31.sqlite`
+- Restore: the same command the other way round, into a new, empty database.
+
+Keep a copy somewhere other than this computer, and try a restore once. The tests run on SQLite.
+To run them on PostgreSQL, set `TEST_DATABASE_URL` to a throwaway server: each test file creates
+its own database there.

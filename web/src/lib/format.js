@@ -1,17 +1,25 @@
 export { formatRupees as money } from '../../../shared/money.js';
 
-const day = new Intl.DateTimeFormat('en-IN', {
+import { lang } from './i18n.js';
+
+const locale = lang === 'hi' ? 'hi-IN' : 'en-IN';
+const day = new Intl.DateTimeFormat(locale, {
   day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
 });
-const dayTime = new Intl.DateTimeFormat('en-IN', {
+// Customers get English messages from the app, so their dates are English too.
+const englishDay = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
+});
+export const englishDate = (iso) => englishDay.format(new Date(iso));
+const dayTime = new Intl.DateTimeFormat(locale, {
   day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata',
 });
 
 export const showDate = (iso) => (iso ? day.format(new Date(iso)) : '');
 export const showTime = (iso) => dayTime.format(new Date(iso));
 
-/** 919876543210 -> "98765 43210" */
-export const showPhone = (number) => `${number.slice(2, 7)} ${number.slice(7)}`;
+/** 919876543210 -> "98765 43210". A counter sale has no number. */
+export const showPhone = (number) => (number ? `${number.slice(2, 7)} ${number.slice(7)}` : '');
 
 /** MH12AB1234 -> "MH 12 AB 1234" */
 export const showRegNo = (regNo) =>

@@ -1,12 +1,31 @@
+import { istDate } from '../../../shared/dates.js';
 import { conflict, notFound } from '../../lib/errors.js';
 import { now } from '../../lib/query.js';
 import { assertEmailFree, hashPassword, revokeAccess } from '../auth/service.js';
+import { addEntry } from '../money/cashbook.js';
 
-const FIELDS = ['id', 'name', 'email', 'role', 'active', 'created_at'];
+const FIELDS = ['id', 'name', 'email', 'role', 'active', 'salary', 'created_at'];
 const toUser = (row) => ({ ...row, active: Boolean(row.active) });
 
 export async function listUsers(db, garageId) {
-  return (await db('users').where({ garage_id: garageId }).orderBy('name').select(FIELDS)).map(toUser);
+  const users = await db('users').where({ garage_id: garageId }).orderBy('name').select(FIELDS);
+  const paid = await db('cash_entries')
+    .where({ garage_id: garageId, voided_at: null })
+    .where('entry_date', '>=', `${istDate().slice(0, 7)}-01`)
+    .whereNotNull('staff_id')
+    .groupBy('staff_id').select('staff_id').sum({ total: 'amount' });
+  const paidTo = new Map(paid.map((row) => [row.staff_id, Number(row.total)]));
+  return users.map((user) => ({ ...toUser(user), paid_this_month: paidTo.get(user.id) ?? 0 }));
+}
+
+/** Salary or an advance on it, written into the cash book against the person. */
+export async function paySalary(db, ctx, id, { amount, method }) {
+  await db.transaction(async (trx) => {
+    const user = await getUser(trx, ctx.garageId, id);
+    await addEntry(trx, ctx, {
+      direction: 'out', amount, method, category: 'Salary', note: user.name, staff_id: id,
+    });
+  });
 }
 
 /** The latest sign-in events of this garage's staff, newest first. */

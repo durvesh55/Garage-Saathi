@@ -34,6 +34,20 @@ export const billMessage = (bill, url) =>
     [url && `${bill.balance > 0 ? 'View and pay' : 'View'} your bill: ${url}`],
   ]);
 
+/** The owner's end-of-day note. */
+export const daySummaryMessage = ({ garage, date, delivered, bills, billed, received, spent, cashInHand, owed, lowStock }) =>
+  compose([
+    [`*${garage.name}*`, `Day summary, ${showDate(date)}`],
+    [
+      `Vehicles delivered: ${delivered}`,
+      `Bills made: ${bills} (${formatRupees(billed)})`,
+      `Money received: ${formatRupees(received)}`,
+      `Money paid out: ${formatRupees(spent)}`,
+      `Cash in hand from today: ${formatRupees(cashInHand)}`,
+    ],
+    [`Customers still owe: ${formatRupees(owed)}`, lowStock > 0 && `Parts running low: ${lowStock}`],
+  ]);
+
 export const serviceReminderMessage = ({ customerName, regNo, dueDate, overdue, garage }) =>
   compose([
     [
@@ -80,10 +94,26 @@ export const estimateMessage = (job, garage, url) => {
       `*Veh. No: ${job.vehicle_reg_no}*`,
       ...pricedItems(job.lines),
       `*Estimate Total: ${rs(job.grand_total)}*`,
+      job.advance_total > 0 && `*Advance: ${rs(job.advance_total)}*`,
+      job.advance_total > 0 && `*Balance: ${rs(job.grand_total - job.advance_total)}*`,
     ],
     [url ? `See the details and approve: ${url}` : 'Please reply YES to approve, and we will start the work.'],
   ]);
 };
+
+export const purchaseOrderMessage = (order, garage) =>
+  compose([
+    [`Order from *${garage.name}*`, garage.phone && `Phone: ${garage.phone}`],
+    order.lines.map((l) => `- ${l.name} x ${qtyText(l.qty)} ${l.unit}`),
+    [order.note],
+    ['Please confirm the price and when you can send these.'],
+  ]);
+
+export const trackMessage = (job, garage, url) =>
+  compose([
+    [`Hello ${job.customer_name},`, `Follow the work on your vehicle ${job.vehicle_reg_no} at ${garage.name}:`],
+    [url],
+  ]);
 
 export const readyMessage = (job, garage) =>
   compose([

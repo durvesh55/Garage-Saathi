@@ -9,7 +9,8 @@ const migrations = {
 
 export function createDb(databaseUrl) {
   if (/^postgres(ql)?:/.test(databaseUrl)) {
-    return knex({ client: 'pg', connection: databaseUrl, migrations });
+    // No idle connections are held, so a serverless host does not run the database out of them.
+    return knex({ client: 'pg', connection: databaseUrl, pool: { min: 0, max: 10 }, migrations });
   }
   const inMemory = databaseUrl === ':memory:';
   const filename = inMemory ? databaseUrl : resolve(databaseUrl);

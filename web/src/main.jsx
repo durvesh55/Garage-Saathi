@@ -4,9 +4,11 @@ import './styles.css';
 import './site.css';
 import { render } from 'preact';
 import { App } from './app.jsx';
+import { applyLanguage } from './lib/i18n.js';
 import { applyTheme } from './lib/theme.js';
 
 applyTheme();
+applyLanguage();
 render(<App />, document.getElementById('app'));
 
 // Browsers offer "Install app" only over https or on localhost.

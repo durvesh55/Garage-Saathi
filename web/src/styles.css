@@ -124,8 +124,8 @@ details > .field + .field { margin-top: .75rem; }
 .brand { display: flex; align-items: center; gap: .55rem; margin-right: auto; color: var(--ink); font-size: 1.2rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
 /* The logo: its colours follow the theme */
 :root {
-  --logo-orange: #f77a0f;
-  --logo-blue: light-dark(#1666e0, #1d7bff);
+  --logo-orange: #fe7201;
+  --logo-blue: light-dark(#0a64e6, #0074fd);
   --logo-blue-text: light-dark(#1666e0, #3d8bff);
   --logo-car: light-dark(#10151f, #fff);
 }
@@ -135,11 +135,9 @@ details > .field + .field { margin-top: .75rem; }
 .logotype span { color: var(--logo-blue-text); }
 .tagline { color: var(--muted); font-size: .78rem; font-weight: 600; letter-spacing: .01em; line-height: 1.1; white-space: normal; }
 .logomark { flex: none; display: block; }
-.lm-roof { fill: none; stroke: var(--logo-orange); stroke-width: 44; stroke-linecap: round; stroke-linejoin: round; }
-.lm-wall { fill: none; stroke: var(--logo-orange); stroke-width: 34; }
-.lm-base { fill: none; stroke: var(--logo-blue); stroke-width: 34; }
+.lm-orange { fill: var(--logo-orange); }
+.lm-blue { fill: var(--logo-blue); }
 .lm-car { fill: var(--logo-car); }
-.lm-wrench { fill: var(--logo-blue); }
 .topbar nav { display: none; }
 .topbar button { padding: 0 .7rem; border-color: transparent; background: none; }
 .topbar .branch { border-color: var(--line); }
@@ -407,10 +405,20 @@ dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem;
 .public { max-width: 620px; padding-top: 0; }
 .letterhead { margin: 0 -.85rem; padding: 1.25rem 1rem; background: var(--frame); color: #fff; }
 .letterhead .sub, .letterhead a { color: #d4e2fa; }
+.letterhead .on-frame { background: transparent; border-color: #ffffff66; color: #fff; }
 .decide { display: grid; grid-template-columns: 1fr 2fr; gap: .6rem; }
 .verdict { padding: .9rem; border-radius: var(--radius); font-weight: 500; text-align: center; }
 .verdict.good { background: var(--good-soft); color: var(--good); }
 .verdict.no { background: var(--bad-soft); color: var(--bad); }
+.list li.wraps { flex-wrap: wrap; }
+.list li.wraps > .grow { flex: 1 1 16rem; }
+.stars { display: flex; gap: .4rem; }
+.stars button { flex: 1; font-size: 1.6rem; color: var(--muted); }
+.stars button.on { color: #e8a100; border-color: #e8a100; }
+.timeline { list-style: none; margin: 0; }
+.timeline li { display: flex; flex-direction: column; padding: .5rem 0 .5rem 1.25rem; border-left: 3px solid var(--line); color: var(--muted); }
+.timeline li.done { border-color: var(--good); color: inherit; }
+.link-text { overflow-wrap: anywhere; }
 
 /* Phones: each table row becomes a two-line entry */
 @media (max-width: 759px) {
@@ -471,7 +479,6 @@ dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem;
   .pitch .browser { width: 130%; margin-top: 1rem; }
   .points { display: grid; }
 }
-@media (min-width: 960px) and (max-width: 1180px) { .topbar nav .icon { display: none; } }
 /* With a mouse, controls can be smaller and text denser. */
 @media (min-width: 960px) and (pointer: fine) {
   :root { --control: 36px; font-size: 14px; }
@@ -487,3 +494,22 @@ dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem;
 @media (max-width: 759px) { .wide-only-cell { display: none; } }
 
 .demo-bar { padding: .35rem 1rem; background: #10151f; color: #fff; font-size: .85rem; text-align: center; }
+
+/* Cash book */
+.good { color: var(--good); }
+.money-in { border-color: var(--good); color: var(--good); }
+.money-out { border-color: var(--bad); color: var(--bad); }
+.date-field { max-width: 180px; }
+.purchase-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
+.purchase-line > :first-child { grid-column: 1 / -1; }
+.list > li > .amount { white-space: nowrap; }
+/* Nine sections need room: icons go first, then the name beside the logo. */
+@media (min-width: 960px) and (max-width: 1440px) { .topbar nav .icon { display: none; } }
+@media (min-width: 960px) and (max-width: 1180px) { .topbar .logotype { display: none; } .topbar nav a { padding-inline: .55rem; } }
+
+/* Job photos */
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: .6rem; list-style: none; }
+.photos li { display: grid; gap: .25rem; align-content: start; }
+.photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.mic select { width: auto; }
+.mic [aria-pressed='true'] { border-color: var(--bad); color: var(--bad); }

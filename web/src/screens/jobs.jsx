@@ -83,7 +83,15 @@ export function Jobs({ status, view }) {
   const filters = [['', 'In the garage', inGarage], ...STAGES.map((key) => [key, JOB_STATUS[key], counts?.[key]]), ['all', 'All jobs']];
 
   return (
-    <Page title="Jobs" actions={<a class="button primary" href="#/jobs/new"><Icon name="plus" />New job card</a>}>
+    <Page
+      title="Jobs"
+      actions={
+        <>
+          <a class="button" href="#/appointments">Appointments</a>
+          <a class="button primary" href="#/jobs/new"><Icon name="plus" />New job card</a>
+        </>
+      }
+    >
       <div class="toolbar">
         <div class="segments" role="group" aria-label="View">
           <button aria-pressed={!board} onClick={() => navigate('/jobs')}><Icon name="table" />Table</button>

@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks';
-import { parseQty, percentText, qtyText } from '../../../shared/decimal.js';
+import { parseQty, parseRupees, percentText, qtyText, rupeesText } from '../../../shared/decimal.js';
 import { StateSelect } from '../components/customer-form.jsx';
 import { ActionForm, bind, ErrorBox, Field, FormDialog, Loaded, notify, Page } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
-import { ROLES, showTime } from '../lib/format.js';
+import { METHODS, money, ROLES, showTime } from '../lib/format.js';
 import { needNumber, useAction, useLoad, useSession } from '../lib/hooks.js';
 
 export const Settings = () => (
@@ -118,6 +118,7 @@ function Staff() {
   const { user } = useSession();
   const state = useLoad(() => api.get('/users'), []);
   const [editing, setEditing] = useState(null); // a member, or {} for a new one
+  const [paying, setPaying] = useState(null);
   return (
     <>
       <div class="section-head">
@@ -133,13 +134,26 @@ function Staff() {
                   <strong>{member.name}</strong>
                   {!member.active && <span class="tag cancelled">Inactive</span>}
                   <div class="sub">{ROLES[member.role]} · {member.email}</div>
+                  {(member.salary > 0 || member.paid_this_month > 0) && (
+                    <div class="sub">
+                      {member.salary > 0 && `Salary ${money(member.salary)} · `}
+                      Paid {money(member.paid_this_month)} this month
+                    </div>
+                  )}
                 </div>
+                <button aria-label={`Pay ${member.name}`} onClick={() => setPaying(member)}>Pay</button>
                 <button aria-label={`Edit ${member.name}`} onClick={() => setEditing(member)}>Edit</button>
               </li>
             ))}
           </ul>
         )}
       </Loaded>
+      {paying && (
+        <PayDialog
+          member={paying} onClose={() => setPaying(null)}
+          onSaved={() => { setPaying(null); notify('Payment added to the cash book'); state.reload(); }}
+        />
+      )}
       {editing && (
         <StaffDialog
           member={editing.id ? editing : null} isSelf={editing.id === user.id}
@@ -151,15 +165,41 @@ function Staff() {
   );
 }
 
+function PayDialog({ member, onClose, onSaved }) {
+  const due = Math.max(0, member.salary - member.paid_this_month);
+  const [form, setForm] = useState({ amount: due ? rupeesText(due) : '', method: 'cash' });
+  const action = useAction(async () => {
+    const amount = needNumber(parseRupees, form.amount, 'amount', 'Enter an amount such as 5000');
+    await api.post(`/users/${member.id}/salary`, { amount, method: form.method });
+    onSaved();
+  });
+  const { error } = action;
+  return (
+    <FormDialog title={`Pay ${member.name}`} submit="Record payment" action={action} onClose={onClose}>
+      <Field label="Amount (₹)" name="amount" error={error} hint="Full salary or an advance">
+        <input {...bind(form, setForm, 'amount')} inputmode="decimal" />
+      </Field>
+      <Field label="Paid by" name="method" error={error}>
+        <select {...bind(form, setForm, 'method')}>
+          {Object.entries(METHODS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </Field>
+    </FormDialog>
+  );
+}
+
 function StaffDialog({ member, isSelf, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: '', email: '', role: 'technician', active: true, ...member, password: '',
+    pay: member?.salary ? rupeesText(member.salary) : '',
   });
   const action = useAction(async () => {
     const { name, email, role, active, password } = form;
     if (member) {
+      const salary = form.pay.trim()
+        ? needNumber(parseRupees, form.pay, 'salary', 'Enter an amount such as 15000') : 0;
       await api.patch(`/users/${member.id}`, {
-        name, ...(!isSelf && { role, active }), ...(password && { password }),
+        name, salary, ...(!isSelf && { role, active }), ...(password && { password }),
       });
     } else {
       await api.post('/users', { name, email, role, password });
@@ -195,6 +235,11 @@ function StaffDialog({ member, isSelf, onClose, onSaved }) {
       >
         <input type="password" autocomplete="new-password" {...bind(form, setForm, 'password')} />
       </Field>
+      {member && (
+        <Field label="Monthly salary (₹, optional)" name="salary" error={error}>
+          <input {...bind(form, setForm, 'pay')} inputmode="decimal" />
+        </Field>
+      )}
       {member && !isSelf && (
         <label class="check"><input type="checkbox" checked={form.active} onChange={onActive} />Can sign in</label>
       )}

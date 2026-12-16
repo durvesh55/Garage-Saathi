@@ -9,6 +9,7 @@ import { hsnSummary, paymentsReceived, salesRegister } from './accounting.js';
 import { toCsv } from './csv.js';
 import { dailyRevenue, gstSummary, pendingPayments } from './service.js';
 import { tallyXml } from './tally.js';
+import { feedbackReport, jobReport, stockReport, vehicleReport } from './workshop.js';
 
 const querySchema = z.object({
   from: isoDate.optional(),
@@ -62,6 +63,39 @@ const REPORTS = {
     columns: [
       ['Date', 'paid_date'], ['Bill no', 'bill_no'], ['Customer', 'customer_name'],
       ['Method', 'method'], ['Amount', 'amount', rupees],
+    ],
+  },
+  stock: {
+    load: stockReport,
+    from: monthStart,
+    columns: [
+      ['Part', 'name'], ['Unit', 'unit'], ['In stock', 'stock_qty', (q) => q / 1000],
+      ['Bought', 'bought', (q) => q / 1000], ['Used', 'used', (q) => q / 1000],
+      ['Selling value', 'value', rupees],
+    ],
+  },
+  jobs: {
+    load: jobReport,
+    from: monthStart,
+    columns: [
+      ['Job no', 'job_no'], ['Date', 'date'], ['Vehicle', 'vehicle_reg_no'], ['Customer', 'customer_name'],
+      ['Status', 'status'], ['Given to', 'assigned_name'], ['Total', 'grand_total', rupees],
+    ],
+  },
+  vehicles: {
+    load: vehicleReport,
+    from: () => '2000-01-01',
+    columns: [
+      ['Vehicle', 'vehicle_reg_no'], ['Customer', 'customer_name'], ['Visits', 'visits'],
+      ['Last visit', 'last_visit'], ['Billed', 'billed', rupees], ['Due', 'due', rupees],
+    ],
+  },
+  feedback: {
+    load: feedbackReport,
+    from: monthStart,
+    columns: [
+      ['Date', 'date'], ['Bill no', 'bill_no'], ['Customer', 'customer_name'],
+      ['Rating', 'rating'], ['Comment', 'comment'],
     ],
   },
   'gst-summary': {

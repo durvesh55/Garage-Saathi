@@ -1,6 +1,7 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { LanguageButton } from '../components/language-button.jsx';
 import { Totals } from '../components/totals.jsx';
-import { ErrorBox, Loaded, RegNo, StatusTag } from '../components/ui.jsx';
+import { ActionForm, ErrorBox, Field, Loaded, RegNo, StatusTag } from '../components/ui.jsx';
 import { UpiBox } from '../components/upi-box.jsx';
 import { LineList } from '../components/work-form.jsx';
 import { api } from '../lib/api.js';
@@ -9,7 +10,7 @@ import { useAction, useLoad } from '../lib/hooks.js';
 
 // What customers see from their WhatsApp links, without an account.
 
-function Sheet({ title, garage, children }) {
+export function Sheet({ title, garage, children }) {
   useEffect(() => { document.title = `${title} · ${garage.name}`; }, []);
   return (
     <main class="public">
@@ -17,6 +18,7 @@ function Sheet({ title, garage, children }) {
         <h1>{garage.name}</h1>
         {garage.address && <p class="sub pre">{garage.address}</p>}
         {garage.phone && <p><a href={`tel:${garage.phone.replace(/[\s-]/g, '')}`}>Call {garage.phone}</a></p>}
+        <LanguageButton class="on-frame" />
       </header>
       {children}
     </main>
@@ -41,6 +43,21 @@ export function PublicEstimate({ token }) {
             <div><RegNo regNo={estimate.vehicle_reg_no} large /></div>
             {estimate.complaint && <p class="pre sub">{estimate.complaint}</p>}
           </section>
+          {estimate.photos.length > 0 && (
+            <section class="card pad">
+              <h2>Photos from the garage</h2>
+              <ul class="photos">
+                {estimate.photos.map((photo) => (
+                  <li key={photo.id}>
+                    <a href={`/api/public/estimates/${token}/photos/${photo.id}`} target="_blank" rel="noopener">
+                      <img src={`/api/public/estimates/${token}/photos/${photo.id}`} alt={photo.caption || 'Photo of your vehicle'} />
+                    </a>
+                    <span class="sub">{photo.caption}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <LineList lines={estimate.lines} />
           <section class="card pad"><Totals bill={estimate.totals} /></section>
           <ErrorBox error={decide.error} />
@@ -65,11 +82,42 @@ export function PublicEstimate({ token }) {
   );
 }
 
+function Rating({ token, rating, onSaved }) {
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState('');
+  const action = useAction(async () => {
+    if (!stars) throw new Error('Choose the number of stars');
+    await api.post(`/public/bills/${token}/feedback`, { rating: stars, comment });
+    onSaved();
+  });
+  if (rating) return <p class="verdict good" role="status">You rated this visit {rating} out of 5. Thank you!</p>;
+  return (
+    <ActionForm class="card pad" action={action}>
+      <h2>How was your visit?</h2>
+      <div class="stars" role="group" aria-label="Stars out of 5">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            type="button" key={n} class={n <= stars ? 'on' : ''} aria-pressed={n === stars}
+            aria-label={`${n} ${n === 1 ? 'star' : 'stars'}`} onClick={() => { setStars(n); action.clearError(); }}
+          >
+            ★
+          </button>
+        ))}
+      </div>
+      <Field label="Anything to tell the garage? (optional)">
+        <textarea rows="2" maxLength="500" value={comment} onInput={(e) => setComment(e.currentTarget.value)} />
+      </Field>
+      <ErrorBox error={action.error} />
+      <button class="primary wide" disabled={action.busy}>Send rating</button>
+    </ActionForm>
+  );
+}
+
 export function PublicBill({ token }) {
   const state = useLoad(() => api.get(`/public/bills/${token}`), [token]);
   return (
     <Loaded state={state}>
-      {({ bill, upi }) => (
+      {({ bill, upi, rating }) => (
         <Sheet title={`Bill ${bill.bill_no}`} garage={bill.garage}>
           <section class="card pad">
             <div class="section-head">
@@ -97,6 +145,7 @@ export function PublicBill({ token }) {
           )}
           {bill.status === 'paid' && <p class="verdict good">Fully paid. Thank you!</p>}
           <a class="button wide" href={`/b/${token}`} target="_blank">Open PDF</a>
+          {bill.status !== 'cancelled' && <Rating token={token} rating={rating} onSaved={state.reload} />}
         </Sheet>
       )}
     </Loaded>

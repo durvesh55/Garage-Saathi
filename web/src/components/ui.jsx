@@ -1,6 +1,7 @@
 import { cloneElement } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { showRegNo, STATUS } from '../lib/format.js';
+import { t } from '../lib/i18n.js';
 import { Icon } from './icons.jsx';
 
 /** Label, control, hint and error, wired together for screen readers. */
@@ -68,7 +69,7 @@ export const Facts = ({ items }) => (
 );
 
 export function Page({ title, back, actions, children }) {
-  useEffect(() => { document.title = `${title} · Garage Saathi`; }, [title]);
+  useEffect(() => { document.title = t(`${title} · Garage Saathi`); }, [title]);
   return (
     <main>
       <header class="page-head">

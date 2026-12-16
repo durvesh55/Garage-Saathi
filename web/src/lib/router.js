@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { t } from './i18n.js';
 
 // Hash routes (#/bills/12) work without any server rewrite rules.
 const read = () => {
@@ -27,7 +28,7 @@ export function useRoute() {
   useEffect(() => {
     const onChange = () => {
       if (location.hash === currentHash) return;
-      if (guard && !window.confirm(guard)) {
+      if (guard && !window.confirm(t(guard))) {
         history.pushState(null, '', currentHash || '#/');
         return;
       }

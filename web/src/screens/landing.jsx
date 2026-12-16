@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
+import { LanguageButton } from '../components/language-button.jsx';
 import { Icon } from '../components/icons.jsx';
 import { Logo, TAGLINE } from '../components/logo.jsx';
 import { Browser, Phone } from '../components/screens.jsx';
@@ -83,6 +84,7 @@ export function Landing() {
           <button class="plain" onClick={go('steps')}>How it works</button>
           <button class="plain" onClick={go('questions')}>Questions</button>
         </nav>
+        <LanguageButton class="plain" />
         <ThemeButton />
         <a class="button plain" href="#/login">Sign in</a>
         <a class="button dark from-tablet" href="#/register">Start your garage</a>

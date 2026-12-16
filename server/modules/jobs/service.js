@@ -1,9 +1,11 @@
 import { conflict, invalid, invalidField, notFound } from '../../lib/errors.js';
 import { expiredLink, linkExpired, newToken, tokenForSending } from '../../lib/links.js';
 import { now, orderFrom, paginate, whereContains } from '../../lib/query.js';
-import { estimateMessage, readyMessage } from '../../whatsapp/message.js';
+import { estimateMessage, readyMessage, trackMessage } from '../../whatsapp/message.js';
 import { loadReference, priceBill, resolveLines } from '../bills/draft.js';
 import { insertBill } from '../bills/service.js';
+import { addPhoto, listPhotos, removePhoto, sendPhoto } from './photos.js';
+import { addAdvance, advanceTotal, listAdvances, voidAdvance } from '../money/advances.js';
 
 export const JOB_STATUSES = ['open', 'in_progress', 'ready', 'delivered', 'cancelled'];
 const ACTIVE = ['open', 'in_progress', 'ready'];
@@ -75,8 +77,12 @@ export async function getJob(db, garageId, id, { lock = false } = {}) {
     .orderBy('job_events.id')
     .select('job_events.id', 'action', 'job_events.created_at', 'users.name as user_name');
   const { garage_id, public_token, bill_id, ...job } = row;
+  const advances = await listAdvances(db, garageId, id);
   return {
     ...job,
+    photos: await listPhotos(db, id),
+    advances,
+    advance_total: advanceTotal(advances),
     assigned_name: names.get(row.assigned_to) ?? null,
     lines: JSON.parse(row.lines),
     totals: JSON.parse(row.totals),
@@ -193,6 +199,53 @@ export async function recordDecision(db, ctx, id, decision) {
   });
 }
 
+export async function takeAdvance(db, ctx, id, input) {
+  return db.transaction(async (trx) => {
+    const job = await getJob(trx, ctx.garageId, id, { lock: true });
+    await addAdvance(trx, ctx, job, input);
+    await logEvent(trx, ctx.garageId, id, ctx.userId, 'advance_taken');
+    return getJob(trx, ctx.garageId, id);
+  });
+}
+
+export async function removeAdvance(db, ctx, id, advanceId) {
+  return db.transaction(async (trx) => {
+    await getJob(trx, ctx.garageId, id, { lock: true });
+    await voidAdvance(trx, ctx, id, advanceId);
+    await logEvent(trx, ctx.garageId, id, ctx.userId, 'advance_removed');
+    return getJob(trx, ctx.garageId, id);
+  });
+}
+
+export async function attachPhoto(db, ctx, id, input) {
+  return db.transaction(async (trx) => {
+    const job = await getJob(trx, ctx.garageId, id, { lock: true });
+    await addPhoto(trx, ctx, job, input);
+    await logEvent(trx, ctx.garageId, id, ctx.userId, 'photo_added');
+    return getJob(trx, ctx.garageId, id);
+  });
+}
+
+export async function detachPhoto(db, ctx, id, photoId) {
+  return db.transaction(async (trx) => {
+    await getJob(trx, ctx.garageId, id, { lock: true });
+    await removePhoto(trx, ctx, id, photoId);
+    return getJob(trx, ctx.garageId, id);
+  });
+}
+
+export async function streamPhoto(res, db, garageId, id, photoId) {
+  await getJob(db, garageId, id); // another garage's job is "not found"
+  await sendPhoto(res, db, id, photoId);
+}
+
+/** A photo on the estimate a customer's link points to. */
+export async function streamPublicPhoto(res, db, config, token, photoId) {
+  await getPublicEstimate(db, config, token);
+  const { id } = await db('jobs').where({ public_token: token }).first('id');
+  await sendPhoto(res, db, id, photoId);
+}
+
 /** Turns the job's parts and labour into a draft bill. */
 export async function billJob(db, ctx, id) {
   return db.transaction(async (trx) => {
@@ -222,7 +275,12 @@ export async function messageCustomer(db, config, sender, ctx, id, kind) {
   const job = await getJob(db, ctx.garageId, id);
   const garage = await db('garages').where({ id: ctx.garageId }).first();
   let text;
-  if (kind === 'ready') {
+  if (kind === 'track') {
+    if (!config.publicBaseUrl) {
+      throw conflict('Tracking links can be sent once the app is online. Set PUBLIC_BASE_URL.');
+    }
+    text = trackMessage(job, garage, `${config.publicBaseUrl}/#${await trackPath(db, config, ctx.garageId, id)}`);
+  } else if (kind === 'ready') {
     if (job.status !== 'ready') throw conflict('Mark the job ready first');
     text = readyMessage(job, garage);
   } else {
@@ -241,6 +299,31 @@ export async function messageCustomer(db, config, sender, ctx, id, kind) {
   return result;
 }
 
+/** The customer's page for following a job. It uses the same token as the estimate link. */
+export async function trackPath(db, config, garageId, id) {
+  await getJob(db, garageId, id);
+  const token = await tokenForSending(db, config, { table: 'jobs', garageId, id, fallback: 'created_at' });
+  return `/track/${token}`;
+}
+
+export async function getTracking(db, config, token) {
+  const row = await db('jobs').where({ public_token: token }).first();
+  if (!row) throw notFound('Job');
+  if (linkExpired(config, row.public_token_at ?? row.created_at)) throw expiredLink();
+  const events = await db('job_events')
+    .where({ job_id: row.id }).whereLike('action', 'status_%').orderBy('id').select('action', 'created_at');
+  // The latest time the job reached each stage.
+  const reached = Object.fromEntries(events.map((e) => [e.action.slice('status_'.length), e.created_at]));
+  return {
+    garage: await db('garages').where({ id: row.garage_id }).first('name', 'address', 'phone'),
+    vehicle_reg_no: row.vehicle_reg_no,
+    status: row.status,
+    promised_date: row.promised_date,
+    reached: { ...reached, open: row.created_at },
+    estimate_waiting: row.estimate_status === 'sent' && row.status !== 'cancelled',
+  };
+}
+
 /** What a customer sees when they open their estimate link. */
 export async function getPublicEstimate(db, config, token) {
   const row = await db('jobs').where({ public_token: token }).first();
@@ -252,6 +335,7 @@ export async function getPublicEstimate(db, config, token) {
   const garage = await db('garages').where({ id: row.garage_id }).first('name', 'address', 'phone');
   return {
     garage,
+    photos: (await listPhotos(db, row.id)).map(({ id, caption }) => ({ id, caption })),
     customer_name: row.customer_name,
     vehicle_reg_no: row.vehicle_reg_no,
     complaint: row.complaint,

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'preact/hooks';
 import { BranchDialog } from './components/branches.jsx';
 import { Icon } from './components/icons.jsx';
+import { LanguageButton } from './components/language-button.jsx';
 import { Logo } from './components/logo.jsx';
 import { Dialog, Empty, ErrorBox, Page, Toast } from './components/ui.jsx';
 import { api, setSignedOutHandler } from './lib/api.js';
 import { Session } from './lib/hooks.js';
 import { navigate, setLeaveGuard, useRoute } from './lib/router.js';
 import { useTheme } from './lib/theme.js';
+import { CashBook } from './screens/cashbook.jsx';
 import { BillDetail } from './screens/bill-detail.jsx';
 import { BillEditor } from './screens/bill-editor.jsx';
 import { Bills } from './screens/bills.jsx';
@@ -19,7 +21,9 @@ import { Jobs } from './screens/jobs.jsx';
 import { Landing } from './screens/landing.jsx';
 import { Login } from './screens/login.jsx';
 import { PriceBook } from './screens/price-book.jsx';
+import { Appointments } from './screens/appointments.jsx';
 import { PublicBill, PublicEstimate } from './screens/public.jsx';
+import { PublicBook, PublicTrack } from './screens/public-visit.jsx';
 import { Reminders } from './screens/reminders.jsx';
 import { Reports } from './screens/reports.jsx';
 import { ResetPassword } from './screens/reset.jsx';
@@ -31,6 +35,7 @@ const NAV = [
   ['jobs', 'Jobs', 'wrench'],
   ['bills', 'Bills', 'bill'],
   ['customers', 'Customers', 'people'],
+  ['money', 'Cash book', 'wallet', 'canManage'],
   ['reminders', 'Reminders', 'bell', 'canManage'],
   ['items', 'Price book', 'tag'],
   ['reports', 'Reports', 'chart', 'canManage'],
@@ -39,6 +44,8 @@ const NAV = [
 const ON_BOTTOM_BAR = 4; // the rest go under "More" on phones
 
 function screenFor({ parts: [section, id, action], query }, session) {
+  // Opened from the Jobs page, so it has no entry of its own in the menu.
+  if (section === 'appointments') return <Appointments />;
   const allowed = NAV.find(([name]) => name === section);
   if (!allowed || (allowed[3] && !session[allowed[3]])) return <NotFound />;
   const customerId = query.get('customer');
@@ -54,6 +61,7 @@ function screenFor({ parts: [section, id, action], query }, session) {
   }
   if (section === 'customers') return id ? <CustomerDetail key={id} id={id} /> : <Customers />;
   if (section === 'items') return <PriceBook />;
+  if (section === 'money') return <CashBook show={query.get('show')} />;
   if (section === 'reminders') return <Reminders show={query.get('show')} />;
   if (section === 'reports') return <Reports show={query.get('show')} />;
   if (section === 'settings') return <Settings />;
@@ -70,6 +78,8 @@ export function App() {
   // Customers open these from WhatsApp and have no account.
   if (section === 'estimate') return <PublicEstimate key={token} token={token} />;
   if (section === 'bill') return <PublicBill key={token} token={token} />;
+  if (section === 'track') return <PublicTrack key={token} token={token} />;
+  if (section === 'book') return <PublicBook key={token} token={token} />;
   if (section === 'welcome') return <Landing />;
   return <StaffApp route={route} />;
 }
@@ -163,6 +173,7 @@ function Shell({ route: { parts: [section, id, action] }, session, children }) {
         <a class="brand" href="#/" aria-label="Garage Saathi, home"><Logo size={44} /></a>
         <nav aria-label="Main">{links.map(link)}</nav>
         {branch}
+        <LanguageButton class="wide-only" />
         <button class="wide-only" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>{themeIcon}</button>
         <button class="wide-only" aria-label={`Sign out ${session.user.name}`} title={`Sign out ${session.user.name}`} onClick={session.signOut}>
           <Icon name="out" />
@@ -187,6 +198,7 @@ function Shell({ route: { parts: [section, id, action] }, session, children }) {
             {rest.map(([name, label, icon]) => (
               <a key={name} class="button plain" href={`#/${name}`} onClick={() => setDialog(null)}><Icon name={icon} />{label}</a>
             ))}
+            <LanguageButton class="plain" />
             <button class="plain" onClick={toggleTheme}>{themeIcon}{themeLabel}</button>
             <button class="plain" onClick={session.signOut}><Icon name="out" />Sign out</button>
           </div>

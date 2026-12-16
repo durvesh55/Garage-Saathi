@@ -5,8 +5,9 @@ import { managers } from '../../middleware/auth.js';
 import { lineSchema } from '../bills/line-schema.js';
 import {
   billJob, countJobs, createJob, getJob, JOB_STATUSES, listJobs, messageCustomer, recordDecision,
-  setJobStatus, updateJob,
+  attachPhoto, detachPhoto, removeAdvance, setJobStatus, streamPhoto, takeAdvance, trackPath, updateJob,
 } from './service.js';
+import { method, money } from '../money/routes.js';
 
 const id = z.number().int().positive();
 const jobSchema = (config) =>
@@ -31,7 +32,10 @@ const listSchema = z.object({
 });
 const statusSchema = z.strictObject({ status: z.enum(JOB_STATUSES) });
 const decisionSchema = z.strictObject({ decision: z.enum(['approved', 'declined']) });
-const messageSchema = z.strictObject({ kind: z.enum(['estimate', 'ready']) });
+const messageSchema = z.strictObject({ kind: z.enum(['estimate', 'ready', 'track']) });
+const photoSchema = z.strictObject({ data: z.string().min(1).max(900_000), caption: optionalText(120).default('') });
+const photoId = z.object({ photoId: z.coerce.number().int().positive() });
+const advanceSchema = z.strictObject({ amount: money, method, paid_date: isoDate.optional() });
 
 export function jobRoutes({ db, config, sender }) {
   const router = Router();
@@ -69,6 +73,27 @@ export function jobRoutes({ db, config, sender }) {
   });
   router.post('/:id/bill', async (req, res) => {
     res.status(201).json({ bill: await billJob(db, req.ctx, idParam(req)) });
+  });
+  router.post('/:id/photos', async (req, res) => {
+    const input = parse(photoSchema, req.body);
+    res.status(201).json({ job: await attachPhoto(db, req.ctx, idParam(req), input) });
+  });
+  router.get('/:id/photos/:photoId', async (req, res) => {
+    await streamPhoto(res, db, req.ctx.garageId, idParam(req), parse(photoId, req.params).photoId);
+  });
+  router.post('/:id/photos/:photoId/remove', managers, async (req, res) => {
+    res.json({ job: await detachPhoto(db, req.ctx, idParam(req), parse(photoId, req.params).photoId) });
+  });
+  router.post('/:id/advances', managers, async (req, res) => {
+    const input = parse(advanceSchema, req.body);
+    res.status(201).json({ job: await takeAdvance(db, req.ctx, idParam(req), input) });
+  });
+  router.post('/:id/advances/:advanceId/void', managers, async (req, res) => {
+    const { advanceId } = parse(z.object({ advanceId: z.coerce.number().int().positive() }), req.params);
+    res.json({ job: await removeAdvance(db, req.ctx, idParam(req), advanceId) });
+  });
+  router.get('/:id/track-link', managers, async (req, res) => {
+    res.json({ path: await trackPath(db, config, req.ctx.garageId, idParam(req)) });
   });
   router.post('/:id/whatsapp', managers, async (req, res) => {
     const { kind } = parse(messageSchema, req.body);

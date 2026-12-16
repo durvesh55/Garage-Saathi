@@ -4,12 +4,13 @@ import { percentText, qtyText } from '../../../shared/decimal.js';
 import { Icon } from '../components/icons.jsx';
 import { Empty, Field, Loaded, Page } from '../components/ui.jsx';
 import { api, toQuery } from '../lib/api.js';
-import { METHODS, money, showDate } from '../lib/format.js';
+import { JOB_STATUS, METHODS, money, showDate } from '../lib/format.js';
 import { useLoad } from '../lib/hooks.js';
 
 const text = (heading, key, show = String) => ({ heading, key, show });
 const total = (heading, key, show = money) => ({ heading, key, show, numeric: true, sum: true });
 const rate = { ...text('Rate', 'gst_rate', (value) => `${percentText(value)}%`), numeric: true };
+const count = (heading, key, show = String) => ({ heading, key, show, numeric: true });
 
 const REPORTS = {
   'daily-revenue': {
@@ -57,6 +58,42 @@ const REPORTS = {
       text('Method', 'method', (method) => METHODS[method]), total('Amount', 'amount'),
     ],
   },
+  stock: {
+    label: 'Stock',
+    note: 'Parts on the shelf now, and what came in and went out in these dates.',
+    columns: [
+      text('Part', 'name'), count('In stock', 'stock_qty', (qty, row) => `${qtyText(qty)} ${row.unit}`),
+      count('Bought', 'bought', qtyText), count('Used', 'used', qtyText), total('Selling value', 'value'),
+    ],
+  },
+  jobs: {
+    label: 'Jobs',
+    note: 'Job cards made in these dates.',
+    columns: [
+      text('No.', 'job_no', (no, row) => <a href={`#/jobs/${row.job_id}`}>{no}</a>),
+      text('Date', 'date', showDate), text('Vehicle', 'vehicle_reg_no'), text('Customer', 'customer_name'),
+      text('Status', 'status', (status) => JOB_STATUS[status]), text('Given to', 'assigned_name'),
+      total('Total', 'grand_total'),
+    ],
+  },
+  vehicles: {
+    label: 'Vehicles',
+    allTime: true,
+    note: 'Visits and money for each vehicle, from its bills. The biggest come first.',
+    columns: [
+      text('Vehicle', 'vehicle_reg_no'), text('Customer', 'customer_name'), total('Visits', 'visits', String),
+      text('Last visit', 'last_visit', showDate), total('Billed', 'billed'), total('Due', 'due'),
+    ],
+  },
+  feedback: {
+    label: 'Feedback',
+    note: 'Ratings customers gave from their bill link.',
+    columns: [
+      text('Date', 'date', showDate), text('Bill', 'bill_no', (no, row) => <a href={`#/bills/${row.bill_id}`}>{no}</a>),
+      text('Customer', 'customer_name'), count('Rating', 'rating', (rating) => `${rating} / 5`),
+      text('Comment', 'comment'),
+    ],
+  },
   'gst-summary': {
     label: 'GST summary',
     note: 'Tax on issued bills by GST rate. Cancelled bills are left out.',
@@ -71,7 +108,7 @@ const thisMonth = () => `${istDate().slice(0, 7)}-01`;
 
 export function Reports({ show }) {
   const [name, setName] = useState(REPORTS[show] ? show : 'daily-revenue');
-  const [from, setFrom] = useState(() => (show === 'pending' ? '' : thisMonth()));
+  const [from, setFrom] = useState(() => (show === 'pending' || REPORTS[show]?.allTime ? '' : thisMonth()));
   const [to, setTo] = useState(istDate);
   const report = REPORTS[name];
   const state = useLoad(
@@ -83,7 +120,7 @@ export function Reports({ show }) {
 
   const choose = (next) => {
     setName(next);
-    if (next === 'pending') setFrom('');
+    if (next === 'pending' || REPORTS[next].allTime) setFrom('');
     else if (!from) setFrom(thisMonth());
   };
   return (
@@ -140,9 +177,11 @@ function ReportTable({ columns, rows }) {
             <tr key={i}>{columns.map((c) => <td key={c.key} class={className(c)}>{c.show(row[c.key], row)}</td>)}</tr>
           ))}
         </tbody>
-        <tfoot>
-          <tr>{columns.map((c, i) => <td key={c.key} class={className(c)}>{footer(c, i)}</td>)}</tr>
-        </tfoot>
+        {columns.some((c) => c.sum) && (
+          <tfoot>
+            <tr>{columns.map((c, i) => <td key={c.key} class={className(c)}>{footer(c, i)}</td>)}</tr>
+          </tfoot>
+        )}
       </table>
     </div>
   );

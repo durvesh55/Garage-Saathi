@@ -3,8 +3,7 @@ import { after, before, test } from 'node:test';
 import request from 'supertest';
 import { loadConfig, loadDemoConfig } from '../../server/config.js';
 import { loadDemo, PASSWORD as DEMO_PASSWORD } from '../../server/db/demo.js';
-import { createDb } from '../../server/db/index.js';
-import { issue, newCustomer, newDraft, newGarage, newItem, newStaff, PASSWORD, startApp } from './helpers.js';
+import { createTestDb, issue, newCustomer, newDraft, newGarage, newItem, newStaff, PASSWORD, startApp } from './helpers.js';
 
 const BASE = 'https://bills.example.com';
 const DAY = 86_400_000;
@@ -37,7 +36,7 @@ test('the Vercel demo only runs on its temporary database', () => {
 });
 
 test('demo accounts are never loaded into a production or PostgreSQL system', async () => {
-  const db = createDb(':memory:');
+  const db = await createTestDb();
   await db.migrate.latest();
   const production = { ...loadConfig({}), production: true, demo: false };
   await assert.rejects(loadDemo(db, production), /production system/);

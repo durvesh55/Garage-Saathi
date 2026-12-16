@@ -1,3 +1,5 @@
+import { JobPhotos } from '../components/job-photos.jsx';
+import { AdvanceBox } from '../components/advance-box.jsx';
 import { useState } from 'preact/hooks';
 import { Totals } from '../components/totals.jsx';
 import { Empty, ErrorBox, Facts, FormDialog, Loaded, notify, Page, RegNo, StatusTag } from '../components/ui.jsx';
@@ -11,10 +13,11 @@ import { NEXT_STEP, Promised } from './jobs.jsx';
 
 const STEPS = ['open', 'in_progress', 'ready', 'delivered'];
 const EVENTS = {
+  photo_added: 'Photo added', advance_taken: 'Advance taken', advance_removed: 'Advance removed',
   created: 'Job card made', updated: 'Job card edited', billed: 'Bill made',
   status_open: 'Moved back to waiting', status_in_progress: 'Work started', status_ready: 'Marked ready',
   status_delivered: 'Handed over', status_cancelled: 'Cancelled',
-  estimate_sent: 'Estimate message opened', ready_sent: 'Ready message opened',
+  estimate_sent: 'Estimate message opened', ready_sent: 'Ready message opened', track_sent: 'Tracking link message opened',
   staff_approved: 'Approval recorded', staff_declined: 'Refusal recorded',
   customer_approved: 'Customer approved the estimate', customer_declined: 'Customer declined the estimate',
 };
@@ -96,6 +99,9 @@ export function JobDetail({ id }) {
               {job.lines.length > 0 && !cancelled && (
                 <Estimate job={job} canManage={canManage} decide={decide} onSent={state.reload} />
               )}
+              {canManage && !cancelled && <Tracking job={job} onSent={state.reload} />}
+              <JobPhotos job={job} canManage={canManage} onChange={state.reload} />
+              {canManage && <AdvanceBox job={job} onChange={state.reload} />}
               <section class="card pad">
                 <h2>History</h2>
                 <ul class="list">
@@ -124,6 +130,27 @@ export function JobDetail({ id }) {
         )}
       </Loaded>
     </Page>
+  );
+}
+
+function Tracking({ job, onSent }) {
+  const open = useAction(async (tab) => {
+    try {
+      const { path } = await api.get(`/jobs/${job.id}/track-link`);
+      (tab ?? window).location.href = `/#${path}`;
+    } catch (error) {
+      tab?.close();
+      throw error;
+    }
+  });
+  return (
+    <section class="card pad">
+      <h2>Live tracking</h2>
+      <p class="sub">The customer can see which stage the work has reached.</p>
+      <WhatsAppButton path={`/jobs/${job.id}/whatsapp`} body={{ kind: 'track' }} label="Send tracking link" onSent={onSent} />
+      <button disabled={open.busy} onClick={() => open.run(window.open('', '_blank'))}>See what they see</button>
+      <ErrorBox error={open.error} />
+    </section>
   );
 }
 

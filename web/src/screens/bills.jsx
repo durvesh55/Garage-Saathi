@@ -1,10 +1,10 @@
 import { useState } from 'preact/hooks';
 import { DataTable, useSort } from '../components/data-table.jsx';
 import { Icon } from '../components/icons.jsx';
-import { Empty, Loaded, Page, Pager, RegNo, StatusTag } from '../components/ui.jsx';
+import { Empty, ErrorBox, Loaded, Page, Pager, RegNo, StatusTag } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { money, showDate, STATUS } from '../lib/format.js';
-import { useDebounced, useLoad } from '../lib/hooks.js';
+import { useAction, useDebounced, useLoad } from '../lib/hooks.js';
 import { navigate } from '../lib/router.js';
 
 const COLUMNS = [
@@ -30,8 +30,22 @@ export function Bills({ status }) {
   const [sort, setSort] = useSort('', () => setPage(1));
   const q = useDebounced(text.trim());
   const state = useLoad(() => api.get('/bills', { q, status, page, sort }), [q, status, page, sort]);
+  // Parts or a quick job sold to someone whose details are not wanted.
+  const counterSale = useAction(async () => {
+    const { customer } = await api.post('/customers/walk-in');
+    navigate(`/bills/new?customer=${customer.id}`);
+  });
   return (
-    <Page title="Bills" actions={<a class="button primary" href="#/bills/new"><Icon name="plus" />New bill</a>}>
+    <Page
+      title="Bills"
+      actions={
+        <>
+          <button disabled={counterSale.busy} onClick={() => counterSale.run()}>Counter sale</button>
+          <a class="button primary" href="#/bills/new"><Icon name="plus" />New bill</a>
+        </>
+      }
+    >
+      <ErrorBox error={counterSale.error} />
       <div class="filters">
         <input
           type="search" aria-label="Search bills" placeholder="Bill number, customer or vehicle"

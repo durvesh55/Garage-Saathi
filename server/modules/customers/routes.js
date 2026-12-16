@@ -6,7 +6,7 @@ import {
 import { managers } from '../../middleware/auth.js';
 import {
   addVehicle, createCustomer, deleteCustomer, deleteVehicle, getCustomer, listCustomers,
-  updateCustomer, updateVehicle, vehicleHistory,
+  updateCustomer, updateVehicle, vehicleHistory, walkInCustomer,
 } from './service.js';
 
 // "mh 12-ab 1234" and "MH12AB1234" are the same vehicle.
@@ -44,6 +44,9 @@ export function customerRoutes({ db }) {
   router.post('/', async (req, res) => {
     const input = parse(createSchema, req.body);
     res.status(201).json({ customer: await createCustomer(db, req.ctx, input) });
+  });
+  router.post('/walk-in', async (req, res) => {
+    res.json({ customer: await walkInCustomer(db, req.ctx) });
   });
   router.get('/:id', async (req, res) => {
     res.json({ customer: await getCustomer(db, req.ctx.garageId, idParam(req)) });

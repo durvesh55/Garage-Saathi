@@ -15,7 +15,7 @@ const findVehicle = (db, garageId, id) => findActive(db, 'vehicles', garageId, i
 
 /** Searches by name, phone number or registration number. */
 export async function listCustomers(db, garageId, { q, ...paging }) {
-  const query = db('customers').where({ garage_id: garageId, deleted_at: null });
+  const query = db('customers').where({ garage_id: garageId, deleted_at: null, walk_in: false });
   if (q) {
     const compact = q.replace(/[\s-]/g, '');
     query.where((group) => {
@@ -69,6 +69,21 @@ export async function createCustomer(db, ctx, { vehicles, ...input }) {
       })
       .returning('id');
     for (const vehicle of vehicles) await insertVehicle(trx, ctx, id, vehicle);
+    return getCustomer(trx, ctx.garageId, id);
+  });
+}
+
+/** The one unnamed customer behind counter sales. It has no phone number and no vehicle. */
+export async function walkInCustomer(db, ctx) {
+  return db.transaction(async (trx) => {
+    const found = await trx('customers')
+      .where({ garage_id: ctx.garageId, walk_in: true, deleted_at: null }).first('id');
+    if (found) return getCustomer(trx, ctx.garageId, found.id);
+    const [{ id }] = await trx('customers')
+      .insert({
+        garage_id: ctx.garageId, name: 'Counter sale', whatsapp: '', walk_in: true, created_at: now(),
+      })
+      .returning('id');
     return getCustomer(trx, ctx.garageId, id);
   });
 }

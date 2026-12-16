@@ -100,7 +100,7 @@ function drawParties(page, bill) {
   const customerEnd = drawColumn(doc, left, page.y, half, [
     ['Bill to', heading],
     [customer.name, name],
-    [`Phone: +91 ${customer.whatsapp.slice(2)}`],
+    ...(customer.whatsapp ? [[`Phone: +91 ${customer.whatsapp.slice(2)}`]] : []),
     [customer.gstin && `GSTIN: ${customer.gstin}`],
     [bill.gst_applied && `Place of supply: ${stateName(bill.place_of_supply)} (${bill.place_of_supply})`],
   ]);

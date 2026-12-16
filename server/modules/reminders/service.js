@@ -24,7 +24,7 @@ const COLUMNS = [
 const base = (db, garageId) =>
   db('bills')
     .join('customers', 'customers.id', 'bills.customer_id')
-    .where({ 'bills.garage_id': garageId, 'bills.deleted_at': null })
+    .where({ 'bills.garage_id': garageId, 'bills.deleted_at': null, 'customers.walk_in': false })
     .select(COLUMNS);
 
 /** When each bill was last reminded about, as a map of bill ID to time. */

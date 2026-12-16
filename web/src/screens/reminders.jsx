@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { DataTable } from '../components/data-table.jsx';
+import { Greetings } from '../components/greetings.jsx';
 import { Empty, ErrorBox, Loaded, notify, Page, RegNo } from '../components/ui.jsx';
 import { WhatsAppButton } from '../components/whatsapp-button.jsx';
 import { api } from '../lib/api.js';
@@ -72,7 +73,7 @@ const unpaidColumns = (onDone) => [
 ];
 
 export function Reminders({ show }) {
-  const [tab, setTab] = useState(show === 'unpaid' ? 'unpaid' : 'service');
+  const [tab, setTab] = useState(['unpaid', 'greetings'].includes(show) ? show : 'service');
   const state = useLoad(() => api.get('/reminders'), []);
   const { data } = state;
   const rows = (list) => list.map((row) => ({ ...row, id: row.bill_id }));
@@ -86,8 +87,9 @@ export function Reminders({ show }) {
         <button aria-pressed={tab === 'unpaid'} onClick={() => setTab('unpaid')}>
           Unpaid bills{data && ` (${data.unpaid.length})`}
         </button>
+        <button aria-pressed={tab === 'greetings'} onClick={() => setTab('greetings')}>Wishes and offers</button>
       </div>
-      <Loaded state={state}>
+      {tab === 'greetings' ? <Greetings /> : <Loaded state={state}>
         {(all) => tab === 'service' ? (
           <>
             <p class="sub">
@@ -113,7 +115,7 @@ export function Reminders({ show }) {
             )}
           </>
         )}
-      </Loaded>
+      </Loaded>}
     </Page>
   );
 }

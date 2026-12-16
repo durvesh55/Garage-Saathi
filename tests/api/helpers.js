@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { createApp } from '../../server/app.js';
 import { loadConfig } from '../../server/config.js';
@@ -7,14 +8,30 @@ export const PASSWORD = 'correct-horse';
 export const GSTIN = '27AAPFU0939F1ZV'; // Maharashtra
 let counter = 0;
 
-/** A fresh in-memory app for one test file. */
+/**
+ * An empty database: SQLite in memory, or a new PostgreSQL database on the server named by
+ * TEST_DATABASE_URL, so the same tests check both.
+ */
+export async function createTestDb() {
+  const server = process.env.TEST_DATABASE_URL;
+  if (!server) return createDb(':memory:');
+  const name = `test_${randomBytes(6).toString('hex')}`;
+  const admin = createDb(server);
+  await admin.raw(`CREATE DATABASE ${name}`);
+  await admin.destroy();
+  const url = new URL(server);
+  url.pathname = name;
+  return createDb(url.href);
+}
+
+/** A fresh app for one test file. */
 export async function startApp({ mailer, assistant, ...overrides } = {}) {
   const config = {
     ...loadConfig({}), bcryptRounds: 4, loginAttemptsPer15Min: 1000, resetRequestsPer15Min: 1000,
     signupsPerHour: 100_000, accountLockAfter: 100_000, apiRequestsPerMinute: 100_000,
     heavyRequestsPerMinute: 100_000, ...overrides,
   };
-  const db = createDb(':memory:');
+  const db = await createTestDb();
   await db.migrate.latest();
   return { app: createApp({ db, config, mailer, assistant }), db, config };
 }

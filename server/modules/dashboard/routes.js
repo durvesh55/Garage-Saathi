@@ -7,6 +7,8 @@ import { countJobs } from '../jobs/service.js';
 import { dailyRevenue } from '../reports/service.js';
 import { listLowStock } from '../items/service.js';
 import { listReminders } from '../reminders/service.js';
+import { dayBook } from '../money/cashbook.js';
+import { daySummaryMessage } from '../../whatsapp/message.js';
 
 const TREND_DAYS = 14;
 const UNPAID = ['pending', 'partially_paid'];
@@ -55,6 +57,32 @@ async function reminderCounts(db, garageId) {
   return { service: service.length, unpaid: unpaid.length };
 }
 
+/** What happened today, as a message the owner can send to any WhatsApp chat. */
+async function daySummary(db, garageId) {
+  const date = istDate();
+  const startOfDay = new Date(`${date}T00:00:00+05:30`).toISOString();
+  const number = async (query) => Number((await query).total ?? 0);
+  const delivered = await number(db('job_events')
+    .where({ garage_id: garageId, action: 'status_delivered' })
+    .where('created_at', '>=', startOfDay)
+    .countDistinct({ total: 'job_id' }).first());
+  const bills = await db('bills')
+    .where({ garage_id: garageId, bill_date: date, deleted_at: null })
+    .whereIn('status', [...UNPAID, 'paid']);
+  const owed = await number(db('bills')
+    .where({ garage_id: garageId, deleted_at: null })
+    .whereIn('status', UNPAID)
+    .first(db.raw('COALESCE(SUM(grand_total - paid_total), 0) AS total')));
+  const book = await dayBook(db, garageId, date);
+  const text = daySummaryMessage({
+    garage: await db('garages').where({ id: garageId }).first(), date, delivered,
+    bills: bills.length, billed: bills.reduce((sum, b) => sum + b.grand_total, 0),
+    received: book.received, spent: book.spent, cashInHand: book.cash_in_hand, owed,
+    lowStock: (await listLowStock(db, garageId)).length,
+  });
+  return { text, url: `https://wa.me/?text=${encodeURIComponent(text)}` };
+}
+
 export function dashboardRoutes({ db }) {
   const router = Router();
 
@@ -84,6 +112,9 @@ export function dashboardRoutes({ db }) {
       low_stock: await listLowStock(db, garageId),
       reminders: await reminderCounts(db, garageId),
     });
+  });
+  router.get('/day-summary', managers, async (req, res) => {
+    res.json(await daySummary(db, req.ctx.garageId));
   });
   return router;
 }

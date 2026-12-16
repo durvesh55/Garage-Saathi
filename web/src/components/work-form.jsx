@@ -1,3 +1,4 @@
+import { addWords, MicButton } from './mic-button.jsx';
 import { useState } from 'preact/hooks';
 import { parseQty, parseRupees, percentText, qtyText, rupeesText } from '../../../shared/decimal.js';
 import { api } from '../lib/api.js';
@@ -70,7 +71,10 @@ export function CustomerSection({ form, set, needsVehicle, children }) {
         <>
           <div class="section-head">
             <div><strong>{form.customer.name}</strong><div class="sub">{showPhone(form.customer.whatsapp)}</div></div>
-            <button onClick={() => set({ customer: null, vehicle_id: null })}>Change</button>
+            <div class="actions">
+              {!form.customer.walk_in && <button onClick={() => setDialog({ kind: 'edit' })}>Edit</button>}
+              <button onClick={() => set({ customer: null, vehicle_id: null })}>Change</button>
+            </div>
           </div>
           <div class="row bottom">
             <Field label="Vehicle">
@@ -106,6 +110,16 @@ export function CustomerSection({ form, set, needsVehicle, children }) {
       )}
       {children}
       {dialog?.kind === 'customer' && <CustomerDialog name={dialog.text} onClose={() => setDialog(null)} onSaved={pick} />}
+      {dialog?.kind === 'edit' && (
+        <CustomerDialog
+          customer={form.customer} onClose={() => setDialog(null)}
+          onSaved={(customer) => {
+            // The list of vehicles stays, so the chosen vehicle stays chosen.
+            set({ customer: { ...customer, vehicles: form.customer.vehicles } });
+            setDialog(null);
+          }}
+        />
+      )}
       {dialog?.kind === 'vehicle' && (
         <VehicleDialog
           customerId={form.customer.id} onClose={() => setDialog(null)}
@@ -188,6 +202,7 @@ function NoteHelper({ onLines }) {
           onInput={(e) => { setNote(e.currentTarget.value); action.clearError(); }}
         />
       </Field>
+      <MicButton onText={(words) => { setNote((old) => addWords(old, words)); action.clearError(); }} />
       <ErrorBox error={action.error} />
       <button disabled={action.busy} onClick={() => action.run()}>
         <Icon name="spark" />{action.busy ? 'Reading…' : 'Fill in lines'}

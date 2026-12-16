@@ -13,6 +13,7 @@
     "build": "vite build web",
     "db:migrate": "node server/db/migrate.js",
     "db:seed": "node server/db/seed.js",
+    "db:copy": "node server/db/copy.js",
     "reset-link": "node server/cli/reset-link.js",
     "test": "node --test \"tests/**/*.test.js\""
   },
@@ -28,6 +29,7 @@
     "knex": "^3.3.0",
     "nodemailer": "^10.6.7",
     "pdfkit": "^0.21.0",
+    "pg": "^8.23.1",
     "preact": "^11.3.0",
     "qrcode": "^1.5.4",
     "zod": "^4.6.7"

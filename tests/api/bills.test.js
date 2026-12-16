@@ -63,14 +63,13 @@ test('numbers have no gaps after deleted drafts, failures or simultaneous issues
 
 test('a failure part-way through issuing undoes everything', async () => {
   const draft = await newDraft(owner, customer, [line()]);
-  await db.raw(
-    `CREATE TRIGGER fail_stock BEFORE INSERT ON stock_movements BEGIN SELECT RAISE(ABORT, 'test'); END`
-  );
+  // Without its table, writing the stock movement fails after the bill has been changed.
+  await db.schema.renameTable('stock_movements', 'stock_movements_away');
   const { error } = console;
   console.error = () => {};
   await owner.post(`/api/bills/${draft.id}/issue`).expect(500);
   console.error = error;
-  await db.raw('DROP TRIGGER fail_stock');
+  await db.schema.renameTable('stock_movements_away', 'stock_movements');
 
   assert.equal((await getBill(draft.id)).status, 'draft');
   assert.equal(await stock(), 10000);

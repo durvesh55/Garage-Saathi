@@ -30,7 +30,7 @@ export function CustomerDetail({ id }) {
         {() => (
           <>
             <section class="card pad">
-              <p>WhatsApp {showPhone(customer.whatsapp)}</p>
+              <p>{customer.walk_in ? 'Sales to people who do not leave their details.' : `WhatsApp ${showPhone(customer.whatsapp)}`}</p>
               {customer.gstin && <p>GSTIN {customer.gstin}</p>}
               {customer.state_code && <p>{stateName(customer.state_code)}</p>}
               <div class="actions">

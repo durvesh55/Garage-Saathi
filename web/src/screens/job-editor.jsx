@@ -1,3 +1,4 @@
+import { addWords, MicButton } from '../components/mic-button.jsx';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { calculateBill, taxTreatment } from '../../../shared/gst.js';
 import { Totals } from '../components/totals.jsx';
@@ -107,6 +108,7 @@ function Editor({ id, initial, staff, estimateStatus }) {
           <Field label="Customer’s complaint" name="complaint" error={error}>
             <textarea rows="3" maxLength="1000" placeholder="Noise from front brakes, service due" {...bind(form, setForm, 'complaint')} />
           </Field>
+          <MicButton onText={(words) => set({ complaint: addWords(form.complaint, words) })} />
           <Field label="Notes for staff (customers never see this)" name="notes" error={error}>
             <textarea rows="2" maxLength="1000" {...bind(form, setForm, 'notes')} />
           </Field>
