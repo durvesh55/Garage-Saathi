@@ -8,6 +8,7 @@ import { Dialog, Empty, ErrorBox, Page, Toast } from './components/ui.jsx';
 import { api, setSignedOutHandler } from './lib/api.js';
 import { Session } from './lib/hooks.js';
 import { navigate, setLeaveGuard, useRoute } from './lib/router.js';
+import { hideSplash } from './lib/splash.js';
 import { useTheme } from './lib/theme.js';
 import { CashBook } from './screens/cashbook.jsx';
 import { BillDetail } from './screens/bill-detail.jsx';
@@ -76,6 +77,8 @@ const NotFound = () => (
 export function App() {
   const route = useRoute();
   const [section, token = ''] = route.parts;
+  const isPublic = ['estimate', 'bill', 'track', 'book', 'welcome'].includes(section);
+  useEffect(() => { if (isPublic) hideSplash(); }, [isPublic]);
   // Customers open these from WhatsApp and have no account.
   if (section === 'estimate') return <PublicEstimate key={token} token={token} />;
   if (section === 'bill') return <PublicBill key={token} token={token} />;
@@ -104,6 +107,10 @@ function StaffApp({ route }) {
     setSignedOutHandler(() => { setLeaveGuard(null); setSession(null); });
     load();
   }, []);
+
+  // The opening screen lifts once the first real screen can be shown.
+  const ready = session !== undefined || Boolean(error) || route.parts[0] === 'reset';
+  useEffect(() => { if (ready) hideSplash(); }, [ready]);
 
   const home = session && (session.user.role === 'technician' ? '/jobs' : '/dashboard');
   useEffect(() => {
