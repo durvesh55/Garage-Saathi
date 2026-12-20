@@ -113,6 +113,11 @@ export function dashboardRoutes({ db }) {
       reminders: await reminderCounts(db, garageId),
     });
   });
+  // The home screen shows how much work there is, never money.
+  router.get('/counts', managers, async (req, res) => {
+    const { garageId } = req.ctx;
+    res.json({ jobs: await countJobs(db, garageId), reminders: await reminderCounts(db, garageId) });
+  });
   router.get('/day-summary', managers, async (req, res) => {
     res.json(await daySummary(db, req.ctx.garageId));
   });

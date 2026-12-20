@@ -290,6 +290,26 @@ td button { min-height: 32px; padding: 0 .6rem; }
 .tile { flex: none; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--link-soft); color: var(--link); }
 .tile.warm { background: var(--warm-soft); color: var(--warm); }
 .tile.good { background: var(--good-soft); color: var(--good); }
+/* Home: how much work there is, then a grid of everything the app does */
+.work { overflow: hidden; border: 0; background: linear-gradient(125deg, #c8470f, #8f3006); color: #fff; }
+.work-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.1rem .4rem; }
+.work-head strong { font-family: var(--display); font-size: 1.25rem; overflow-wrap: anywhere; }
+.work-head a { flex: none; padding: .3rem .7rem; border-radius: 99px; background: rgb(255 255 255 / .18); color: #fff; font-size: .9rem; font-weight: 600; text-decoration: none; }
+.stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; padding: .6rem .8rem 1.1rem; }
+.stages a { display: grid; justify-items: center; gap: .4rem; color: #fff; font-size: .92rem; font-weight: 600; text-align: center; text-decoration: none; }
+.stages .count { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #fff; box-shadow: 0 4px 14px rgb(0 0 0 / .2); color: #8f3006; font-family: var(--display); font-size: 1.6rem; font-weight: 700; transition: transform .15s; }
+.stages a:hover .count { transform: translateY(-2px); }
+.due { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+.due a { display: flex; align-items: center; gap: .7rem; padding: .8rem .9rem; color: inherit; font-weight: 600; line-height: 1.2; text-decoration: none; }
+.due a:hover { border-color: var(--edge); }
+.due strong { display: block; font-family: var(--display); font-size: 1.35rem; }
+.features-head { margin: .4rem 0 0; color: var(--muted); font-size: 1.05rem; font-weight: 500; }
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
+.features a { display: grid; justify-items: center; align-content: start; gap: .3rem; padding: .9rem .5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); color: inherit; text-align: center; text-decoration: none; transition: border-color .15s, transform .15s; }
+.features a:hover { border-color: var(--edge); transform: translateY(-2px); }
+.features .tile { width: 48px; height: 48px; border-radius: 50%; margin-bottom: .2rem; }
+.features strong { font-size: .98rem; line-height: 1.2; }
+.features small { color: var(--muted); font-size: .78rem; line-height: 1.3; }
 .chart { position: relative; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart .grid { stroke: var(--line); }
@@ -461,6 +481,7 @@ dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem;
   .branch { max-width: 200px; }
   main { padding: 1.3rem 1.25rem 2.5rem; }
   .quick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .features { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .board .column[hidden] { display: grid !important; }
   .two:not(.roomy) { grid-template-columns: minmax(0, 2.1fr) minmax(280px, 1fr); }

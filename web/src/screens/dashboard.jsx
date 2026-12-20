@@ -12,23 +12,87 @@ import { BillTable } from './bills.jsx';
 const METHOD_COLOUR = { upi: 1, cash: 2, card: 3, bank: 4, other: 5 };
 const STAGE_COLOUR = { open: 4, in_progress: 1, ready: 3 };
 
-const SHORTCUTS = [
-  ['#/jobs/new', 'plus', '', 'New job card'],
-  ['#/bills/new', 'bill', '', 'New bill'],
-  ['#/reminders', 'bell', 'warm', 'Reminders'],
-  ['#/items', 'part', 'good', 'Prices and stock'],
+const STAGES = [['open', 'Waiting'], ['in_progress', 'In progress'], ['ready', 'Ready']];
+
+// link, icon, tint, name, what it is for, who may see it
+const FEATURES = [
+  ['#/jobs', 'wrench', '', 'Jobs', 'Job cards and their stage'],
+  ['#/bills', 'bill', 'good', 'Bills', 'GST bills and estimates'],
+  ['#/customers', 'people', 'warm', 'Customers', 'Customers and their vehicles'],
+  ['#/items', 'part', 'good', 'Price book', 'Labour, spares and stock'],
+  ['#/appointments', 'calendar', '', 'Appointments', 'Bookings from customers'],
+  ['#/reminders', 'bell', 'warm', 'Reminders', 'Service due and unpaid bills'],
+  ['#/money', 'wallet', 'good', 'Cash book', 'Money in and out each day'],
+  ['#/reports', 'table', '', 'Reports', 'GST, pending and sales reports'],
+  ['#/dashboard?show=figures', 'chart', 'warm', 'Business figures', 'Billing and collection trends'],
+  ['#/settings', 'gear', '', 'Settings', 'Garage details and staff', 'isOwner'],
 ];
 
-export function Dashboard() {
-  const { user } = useContext(Session);
-  const state = useLoad(() => api.get('/dashboard'), []);
+export function Dashboard({ show }) {
+  if (show === 'figures') return <BusinessFigures />;
+  return <Home />;
+}
+
+function Home() {
+  const session = useContext(Session);
+  const state = useLoad(() => api.get('/dashboard/counts'), []);
   return (
-    <Page title={`Namaste, ${user.name.split(' ')[0]}`}>
+    <Page title={`Namaste, ${session.user.name.split(' ')[0]}`}>
+      <Loaded state={state}>{(counts) => <Work counts={counts} garage={session.garage.name} />}</Loaded>
       <nav class="quick" aria-label="Shortcuts">
-        {SHORTCUTS.map(([href, icon, tint, label]) => (
-          <a key={href} href={href}><span class={`tile ${tint}`}><Icon name={icon} /></span>{label}</a>
+        <a href="#/jobs/new"><span class="tile"><Icon name="plus" /></span>New job card</a>
+        <a href="#/bills/new"><span class="tile"><Icon name="bill" /></span>New bill</a>
+      </nav>
+      <h2 class="features-head">What are you looking for?</h2>
+      <nav class="features" aria-label="What are you looking for?">
+        {FEATURES.filter(([, , , , , need]) => !need || session[need]).map(([href, icon, tint, name, about]) => (
+          <a key={href} href={href}>
+            <span class={`tile ${tint}`}><Icon name={icon} /></span>
+            <strong>{name}</strong>
+            <small>{about}</small>
+          </a>
         ))}
       </nav>
+    </Page>
+  );
+}
+
+/** How much work is in the garage: counts only, no money. */
+function Work({ counts: { jobs, reminders }, garage }) {
+  const total = Object.values(jobs).reduce((sum, n) => sum + n, 0);
+  return (
+    <>
+      <section class="work card">
+        <div class="work-head">
+          <strong>{garage}</strong>
+          <a href="#/jobs">{total} in the garage</a>
+        </div>
+        <div class="stages">
+          {STAGES.map(([status, label]) => (
+            <a key={status} href={`#/jobs?status=${status}`}>
+              <span class="count">{jobs[status] ?? 0}</span>{label}
+            </a>
+          ))}
+        </div>
+      </section>
+      <div class="due">
+        <a class="card" href="#/reminders">
+          <span class="tile warm"><Icon name="bell" /></span>
+          <span><strong>{reminders.service}</strong>Service due</span>
+        </a>
+        <a class="card" href="#/reminders?show=unpaid">
+          <span class="tile good"><Icon name="wallet" /></span>
+          <span><strong>{reminders.unpaid}</strong>Unpaid bills</span>
+        </a>
+      </div>
+    </>
+  );
+}
+
+function BusinessFigures() {
+  const state = useLoad(() => api.get('/dashboard'), []);
+  return (
+    <Page title="Business figures" back={['/dashboard', 'Home']}>
       <Loaded state={state}>{(data) => <Figures data={data} />}</Loaded>
     </Page>
   );

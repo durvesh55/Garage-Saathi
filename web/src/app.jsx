@@ -66,7 +66,7 @@ function screenFor({ parts: [section, id, action], query }, session) {
   if (section === 'reminders') return <Reminders show={query.get('show')} />;
   if (section === 'reports') return <Reports show={query.get('show')} />;
   if (section === 'settings') return <Settings />;
-  return <Dashboard />;
+  return <Dashboard show={query.get('show')} />;
 }
 
 const NotFound = () => (

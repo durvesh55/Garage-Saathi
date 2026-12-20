@@ -15,7 +15,7 @@ export function Browser() {
     <div class="browser">
       <img
         src={theme === 'dark' ? homeWideDark : homeWide} width="1280" height="800"
-        alt="The Garage Saathi home screen with today’s billing, a 14-day chart and recent bills"
+        alt="The Garage Saathi home screen with the vehicles in the garage, service due, unpaid bills and shortcuts to every section"
       />
     </div>
   );
@@ -23,7 +23,7 @@ export function Browser() {
 
 // light picture, dark picture, description
 const PHONES = {
-  home: [homePhone, homePhoneDark, 'Home on a phone, with shortcuts and the money billed and collected'],
+  home: [homePhone, homePhoneDark, 'Home on a phone, with the vehicles in the garage and shortcuts'],
   jobs: [jobsPhone, jobsPhoneDark, 'The job list on a phone, with the status of each vehicle'],
 };
 

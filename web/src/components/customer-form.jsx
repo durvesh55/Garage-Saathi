@@ -25,7 +25,7 @@ const VehicleFields = ({ form, setForm, error, prefix = '', optional }) => (
       <input {...bind(form, setForm, 'reg_no')} placeholder="MH12AB1234" autocapitalize="characters" />
     </Field>
     <div class="row">
-      <Field label="Make" name={`${prefix}make`} error={error}>
+      <Field label="Company" name={`${prefix}make`} error={error}>
         <input {...bind(form, setForm, 'make')} placeholder="Maruti Suzuki" />
       </Field>
       <Field label="Model" name={`${prefix}model`} error={error}>

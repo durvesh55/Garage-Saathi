@@ -90,6 +90,7 @@ test('technicians can draft but not issue, take money or see reports', async () 
   await tech.post(`/api/items/${item.id}/stock`).send({ change: 1 }).expect(403);
   await tech.delete(`/api/customers/${customer.id}`).expect(403);
   await tech.get('/api/dashboard').expect(403);
+  await tech.get('/api/dashboard/counts').expect(403);
   await tech.get('/api/reports/pending').expect(403);
   await tech.get('/api/users').expect(403);
 });
@@ -100,6 +101,8 @@ test('managers run billing but not settings or staff', async () => {
   const bill = await newDraft(manager, await newCustomer(manager), [{ item_id: item.id, qty: 1000 }]);
   await issue(manager, bill.id);
   await manager.get('/api/dashboard').expect(200);
+  const { body: counts } = await manager.get('/api/dashboard/counts').expect(200);
+  assert.deepEqual(Object.keys(counts).sort(), ['jobs', 'reminders']); // counts only, no money
   await manager.put('/api/settings').send({}).expect(403);
   await manager.get('/api/users').expect(403);
 });

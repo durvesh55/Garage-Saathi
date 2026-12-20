@@ -27,7 +27,7 @@ export const HINDI = {
   'Amount': 'रकम', 'Method': 'तरीका', 'Status': 'स्थिति', 'Total': 'कुल', 'Note': 'नोट', 'Number': 'नंबर',
   'Type': 'प्रकार', 'Item': 'आइटम', 'Quantity': 'मात्रा', 'Rate': 'रेट', 'Price': 'कीमत', 'Part': 'पार्ट',
   'Parts': 'पार्ट्स', 'Labour': 'लेबर', 'Supplier': 'सप्लायर', 'Category': 'श्रेणी', 'Stock': 'स्टॉक',
-  'Message': 'संदेश', 'Reason': 'कारण', 'Address': 'पता', 'State': 'राज्य', 'Model': 'मॉडल', 'Make': 'कंपनी',
+  'Message': 'संदेश', 'Reason': 'कारण', 'Address': 'पता', 'State': 'राज्य', 'Model': 'मॉडल', 'Company': 'कंपनी',
   'Email': 'ईमेल', 'Password': 'पासवर्ड', 'Role': 'भूमिका', 'Details': 'जानकारी', 'Balance': 'बाकी',
   'Discount': 'छूट', 'Due': 'बाकी', 'WhatsApp': 'WhatsApp', 'Today': 'आज', 'Automatic': 'अपने-आप',
   'Draft': 'ड्राफ़्ट', 'Pending': 'बाकी', 'Part paid': 'आधा भुगतान', 'Paid': 'भुगतान हुआ',
@@ -326,8 +326,8 @@ export const HINDI = {
   'The same screens on the counter computer': 'काउंटर के कंप्यूटर पर भी वही स्क्रीन', 'Common questions': 'आम सवाल', 'Get started in 60 seconds': '60 सेकंड में शुरू करें',
   'Add your garage, a few prices and your first customer.': 'अपना गैराज, कुछ रेट और पहला ग्राहक जोड़ें।', 'Job cards, GST bills and stock for auto garages.': 'ऑटो गैराज के लिए जॉब कार्ड, GST बिल और स्टॉक।',
   'Garage Saathi': 'गैराज साथी', 'Garages': 'गैराज', 'Account': 'खाता', 'Get started': 'शुरू करें',
-  'The Garage Saathi home screen with today’s billing, a 14-day chart and recent bills': 'गैराज साथी का होम: आज की बिलिंग, 14 दिन का चार्ट और हाल के बिल',
-  'Home on a phone, with shortcuts and the money billed and collected': 'फ़ोन पर होम: शॉर्टकट, बिलिंग और वसूली', 'The job list on a phone, with the status of each vehicle': 'फ़ोन पर जॉब सूची, हर गाड़ी की स्थिति के साथ',
+  'The Garage Saathi home screen with the vehicles in the garage, service due, unpaid bills and shortcuts to every section': 'गैराज साथी का होम: गैराज में गाड़ियाँ, सर्विस ड्यू, बकाया बिल और हर हिस्से के शॉर्टकट',
+  'Home on a phone, with the vehicles in the garage and shortcuts': 'फ़ोन पर होम: गैराज में गाड़ियाँ और शॉर्टकट', 'The job list on a phone, with the status of each vehicle': 'फ़ोन पर जॉब सूची, हर गाड़ी की स्थिति के साथ',
 
   // Errors from the server and the connection
   'Something went wrong. Please try again.': 'कुछ गड़बड़ हुई। फिर कोशिश करें।', 'Cannot reach the server. Check your connection and try again.': 'सर्वर से जुड़ नहीं पाए। इंटरनेट जाँचकर फिर कोशिश करें।',
@@ -343,4 +343,11 @@ export const HINDI = {
   'Tracking links can be sent once the app is online. Set PUBLIC_BASE_URL.': 'ऐप ऑनलाइन होने पर ही ट्रैकिंग लिंक भेज सकते हैं। (PUBLIC_BASE_URL सेट करें)',
   'You have already rated this visit. Thank you!': 'आप पहले ही रेटिंग दे चुके हैं। धन्यवाद!', 'This job already has a bill': 'इस जॉब का बिल बन चुका है',
   'Mark the job ready first': 'पहले जॉब को तैयार करें', 'Add parts or labour first': 'पहले पार्ट्स या लेबर जोड़ें', 'Add parts or labour to the estimate first': 'पहले एस्टीमेट में पार्ट्स या लेबर जोड़ें',
+  // Home tiles
+  'What are you looking for?': 'आपको क्या चाहिए?', 'Business figures': 'बिज़नेस के आँकड़े',
+  'Job cards and their stage': 'जॉब कार्ड और उनका चरण', 'GST bills and estimates': 'GST बिल और एस्टीमेट',
+  'Customers and their vehicles': 'ग्राहक और उनकी गाड़ियाँ', 'Labour, spares and stock': 'लेबर, पार्ट्स और स्टॉक',
+  'Bookings from customers': 'ग्राहकों की बुकिंग', 'Service due and unpaid bills': 'सर्विस ड्यू और बाकी बिल',
+  'Money in and out each day': 'रोज़ का आना-जाना पैसा', 'GST, pending and sales reports': 'GST, बाकी और बिक्री रिपोर्ट',
+  'Billing and collection trends': 'बिलिंग और वसूली का रुझान', 'Garage details and staff': 'गैराज की जानकारी और स्टाफ',
 };

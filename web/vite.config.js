@@ -5,7 +5,8 @@ export default defineConfig({
   define: { __BUILD__: JSON.stringify(Date.now().toString(36)) }, // names the offline cache
   build: { outDir: 'dist', emptyOutDir: true },
   server: {
-    proxy: { '/api': 'http://localhost:3000' },
+    // keep the browser's Host, so the API's same-origin check accepts the dev server's Origin
+    proxy: { '/api': { target: 'http://localhost:3000', changeOrigin: false } },
     fs: { allow: ['..'] }, // for ../shared
   },
 });
