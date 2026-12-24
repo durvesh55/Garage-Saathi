@@ -33,6 +33,9 @@ const loginSchema = z.strictObject({ email, password: z.string().min(1, 'is requ
 const code = z.string().trim().regex(/^\d{4,8}$/, 'must be the number sent on WhatsApp');
 const phoneSchema = z.strictObject({ phone: mobile });
 const codeSchema = z.strictObject({ phone: mobile, code });
+const currentPassword = z.string().min(1, 'is required').max(200);
+const linkSendSchema = z.strictObject({ phone: mobile, password: currentPassword });
+const linkSchema = z.strictObject({ phone: mobile, code, password: currentPassword });
 const codeResetSchema = z.strictObject({ phone: mobile, code, password });
 
 export function authRoutes({ db, config, mailer, otp }) {
@@ -117,17 +120,17 @@ export function authRoutes({ db, config, mailer, otp }) {
 
   // Linking a WhatsApp number to the signed-in person's own account.
   router.post('/phone/send', needOtp, requireUser(db), forgotLimiter, async (req, res) => {
-    await sendLinkCode(db, otp, req.ctx.userId, parse(phoneSchema, req.body).phone);
+    await sendLinkCode(db, config, otp, req.ctx.userId, parse(linkSendSchema, req.body), req.ip);
     res.status(204).end();
   });
 
   router.post('/phone', needOtp, requireUser(db), limiter, async (req, res) => {
-    await linkPhone(db, otp, req.ctx.userId, parse(codeSchema, req.body));
+    await linkPhone(db, config, otp, req.ctx.userId, parse(linkSchema, req.body), req.ip);
     res.json({ user: await getUser(db, req.ctx.homeGarageId, req.ctx.userId) });
   });
 
   router.delete('/phone', requireUser(db), async (req, res) => {
-    await unlinkPhone(db, req.ctx.userId);
+    await unlinkPhone(db, req.ctx.userId, req.ip);
     res.json({ user: await getUser(db, req.ctx.homeGarageId, req.ctx.userId) });
   });
 

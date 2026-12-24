@@ -46,8 +46,9 @@ const full = (number) => `91${number}`;
 
 /** Links `number` to the account `agent` is signed in to. */
 async function link(agent, number = phone) {
-  await agent.post('/api/auth/phone/send').send({ phone: number }).expect(204);
-  const res = await agent.post('/api/auth/phone').send({ phone: number, code: otp.codes.get(full(number)) }).expect(200);
+  await agent.post('/api/auth/phone/send').send({ phone: number, password: PASSWORD }).expect(204);
+  const code = otp.codes.get(full(number));
+  const res = await agent.post('/api/auth/phone').send({ phone: number, code, password: PASSWORD }).expect(200);
   return res.body.user;
 }
 
@@ -67,24 +68,42 @@ test('the sign-in page is told WhatsApp codes are on', async () => {
   assert.equal(res.body.whatsapp_login, true);
 });
 
-test('a number is linked only with the code sent to it', async () => {
-  await owner.post('/api/auth/phone/send').send({ phone: '12345' }).expect(400);
-  await owner.post('/api/auth/phone/send').send({ phone }).expect(204);
+test('a number is linked only with the code sent to it and the password', async () => {
+  const send = (body) => owner.post('/api/auth/phone/send').send({ password: PASSWORD, ...body });
+  await send({ phone: '12345' }).expect(400);
+  await send({ phone, password: 'not-my-password' }).expect(400);
+  assert.deepEqual(otp.sent, []);
+  await send({ phone }).expect(204);
   assert.deepEqual(otp.sent, [full(phone)]);
-  await owner.post('/api/auth/phone').send({ phone, code: '000000' }).expect(400);
+  const confirm = (body) => owner.post('/api/auth/phone').send({ phone, password: PASSWORD, ...body });
+  await confirm({ code: '000000' }).expect(400);
+  const code = otp.codes.get(full(phone));
+  await confirm({ code, password: 'not-my-password' }).expect(400);
   assert.equal((await owner.get('/api/auth/me')).body.user.phone, null);
 
-  const code = otp.codes.get(full(phone));
-  const res = await owner.post('/api/auth/phone').send({ phone: `+91 ${phone}`, code }).expect(200);
+  const res = await confirm({ phone: `+91 ${phone}`, code }).expect(200);
   assert.equal(res.body.user.phone, full(phone));
   assert.equal((await owner.get('/api/auth/me')).body.user.phone, full(phone));
+  const events = (await owner.get('/api/users/sign-ins')).body.sign_ins.map((e) => e.event);
+  assert.ok(events.includes('phone_linked'));
 });
 
-test('a number already linked to someone else cannot be linked again', async () => {
+test('a number linked to someone else is only refused once the code proves it is theirs', async () => {
   await link(owner);
   const other = await newGarage(app);
-  await other.post('/api/auth/phone/send').send({ phone }).expect(409);
-  assert.equal(otp.sent.length, 1);
+  await other.post('/api/auth/phone/send').send({ phone, password: PASSWORD }).expect(204);
+  const code = otp.codes.get(full(phone));
+  await other.post('/api/auth/phone').send({ phone, code, password: 'wrong-password' }).expect(400);
+  await other.post('/api/auth/phone').send({ phone, code: '000000', password: PASSWORD }).expect(400);
+  await other.post('/api/auth/phone').send({ phone, code, password: PASSWORD }).expect(409);
+});
+
+test('a new password from a reset link or the owner removes the linked number', async () => {
+  const staff = await newStaff(app, owner, 'technician');
+  await link(staff);
+  await owner.patch(`/api/users/${staff.userId}`).send({ password: 'owner-set-password' }).expect(200);
+  const users = (await owner.get('/api/users')).body.users;
+  assert.equal(users.find((u) => u.id === staff.userId).phone, null);
 });
 
 test('the code signs in once, and only to that account', async () => {
@@ -110,9 +129,11 @@ test('unknown numbers get the same reply and no code', async () => {
 test('wrong codes lock the account, like wrong passwords', async () => {
   await link(owner);
   const code = await askForCode();
-  for (let i = 0; i < LOCK_AFTER; i++) await codeLogin('999999').expect(401);
-  const locked = await codeLogin(code).expect(429);
-  assert.equal(locked.body.error.code, 'account_locked');
+  const wrong = await codeLogin('999999').expect(401);
+  for (let i = 1; i < LOCK_AFTER; i++) await codeLogin('999999').expect(401);
+  // A locked account gets the same reply as a wrong code, so the reply does not show it exists.
+  const locked = await codeLogin(code).expect(401);
+  assert.deepEqual(locked.body, wrong.body);
   await request(app).post('/api/auth/login').send({ email, password: PASSWORD }).expect(429);
 });
 

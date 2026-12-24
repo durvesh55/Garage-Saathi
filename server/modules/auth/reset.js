@@ -62,7 +62,8 @@ export async function resetPassword(db, config, { token, password }, ip = null) 
   await db.transaction(async (trx) => {
     const user = await valid(trx);
     if (!user) throw reject();
-    await trx('users').where({ id: user.id }).update({ password_hash });
+    // Whoever had the account may have linked their own number, so it goes too.
+    await trx('users').where({ id: user.id }).update({ password_hash, phone: null });
     await revokeAccess(trx, user.id);
     await logAuth(trx, { userId: user.id, event: 'password_reset', ip });
   });

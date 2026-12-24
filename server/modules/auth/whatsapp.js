@@ -1,4 +1,6 @@
+import bcrypt from 'bcryptjs';
 import { AppError, conflict, invalidField } from '../../lib/errors.js';
+import { now } from '../../lib/query.js';
 import {
   assertNotLocked, hashPassword, logAuth, recordFailure, recordSuccess, revokeAccess,
 } from './service.js';
@@ -6,7 +8,9 @@ import {
 // Signing in and resetting a password with a code sent on WhatsApp. Codes go only to a number
 // its owner has confirmed with an earlier code, so a mistyped number cannot open an account.
 
-const BAD_CODE = 'That code is wrong or has expired. Ask for a new one.';
+// The same words for a wrong code and a locked account, so a reply never shows that a number
+// has an account behind it.
+const BAD_CODE = 'That code did not work. Check it, or ask for a new one. After several wrong tries, wait 15 minutes.';
 
 /** Sends a code if the number belongs to an active account. Says nothing either way. */
 export async function sendSignInCode(db, otp, phone) {
@@ -20,12 +24,13 @@ export async function sendSignInCode(db, otp, phone) {
  */
 async function checkCode(db, config, otp, { phone, code }, ip) {
   const user = await db('users').where({ phone }).first();
-  assertNotLocked(config, user);
+  const reject = () => new AppError(401, 'bad_code', BAD_CODE, { code: BAD_CODE });
+  if (user?.locked_until && user.locked_until > now()) throw reject();
   // Asked even for unknown numbers, so timing does not show which numbers have accounts.
   const right = await otp.check(phone, code);
   if (!user || !right || !user.active) {
     await recordFailure(db, config, user, user?.email ?? null, ip);
-    throw new AppError(401, 'bad_code', BAD_CODE, { code: BAD_CODE });
+    throw reject();
   }
   return user;
 }
@@ -44,33 +49,51 @@ export async function resetWithCode(db, config, otp, { password, ...input }, ip 
     await trx('users').where({ id: user.id })
       .update({ password_hash, failed_logins: 0, locked_until: null });
     await revokeAccess(trx, user.id);
-    await logAuth(trx, { userId: user.id, email: user.email, event: 'password_reset', ip });
+    await logAuth(trx, { userId: user.id, email: user.email, event: 'password_reset_code', ip });
   });
 }
 
-async function assertPhoneFree(db, userId, phone) {
-  const owner = await db('users').where({ phone }).whereNot({ id: userId }).first('id');
-  if (owner) throw conflict('That WhatsApp number is already linked to another account');
+const TAKEN = 'That WhatsApp number is already linked to another account';
+const takenByOther = (db, userId, phone) =>
+  db('users').where({ phone }).whereNot({ id: userId }).first('id');
+
+/**
+ * A linked number can sign in, so linking one needs the password too: someone who finds a
+ * phone left signed in cannot add a way back in for themselves. Wrong passwords count
+ * towards the usual lock.
+ */
+async function checkPassword(db, config, userId, password, ip) {
+  const user = await db('users').where({ id: userId }).first();
+  assertNotLocked(config, user);
+  if (!(await bcrypt.compare(password, user.password_hash))) {
+    await recordFailure(db, config, user, user.email, ip);
+    throw invalidField('password', 'is wrong');
+  }
+  return user;
 }
 
 /** Sends a code to a number someone signed in wants to link to their account. */
-export async function sendLinkCode(db, otp, userId, phone) {
-  await assertPhoneFree(db, userId, phone);
+export async function sendLinkCode(db, config, otp, userId, { phone, password }, ip = null) {
+  await checkPassword(db, config, userId, password, ip);
+  // Whether the number is taken is only said once the code proves it is theirs.
   await otp.send(phone);
 }
 
-export async function linkPhone(db, otp, userId, { phone, code }) {
-  await assertPhoneFree(db, userId, phone);
+export async function linkPhone(db, config, otp, userId, { phone, code, password }, ip = null) {
+  const user = await checkPassword(db, config, userId, password, ip);
   if (!(await otp.check(phone, code))) throw invalidField('code', BAD_CODE);
+  if (await takenByOther(db, userId, phone)) throw conflict(TAKEN);
   try {
     await db('users').where({ id: userId }).update({ phone });
   } catch (error) {
     // Someone else linked the same number at the same moment.
-    if (await db('users').where({ phone }).whereNot({ id: userId }).first('id')) {
-      throw conflict('That WhatsApp number is already linked to another account');
-    }
+    if (await takenByOther(db, userId, phone)) throw conflict(TAKEN);
     throw error;
   }
+  await logAuth(db, { userId, email: user.email, event: 'phone_linked', ip });
 }
 
-export const unlinkPhone = (db, userId) => db('users').where({ id: userId }).update({ phone: null });
+export async function unlinkPhone(db, userId, ip = null) {
+  await db('users').where({ id: userId }).update({ phone: null });
+  await logAuth(db, { userId, event: 'phone_removed', ip });
+}

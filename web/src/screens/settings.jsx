@@ -84,9 +84,12 @@ function GarageForm() {
 
 const SIGN_IN_EVENTS = {
   login_ok: 'Signed in',
-  login_failed: 'Wrong password',
-  locked: 'Locked after too many wrong passwords',
+  login_failed: 'Wrong password or code',
+  locked: 'Locked after too many wrong tries',
   password_reset: 'Password changed with a reset link',
+  password_reset_code: 'Password changed with a WhatsApp code',
+  phone_linked: 'WhatsApp number linked',
+  phone_removed: 'WhatsApp number removed',
 };
 
 /** Lets the owner notice someone guessing a staff member's password. */

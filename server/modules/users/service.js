@@ -60,7 +60,10 @@ export async function updateUser(db, config, ctx, id, { password, ...changes }) 
   if (id === ctx.userId && (changes.active === false || (changes.role && changes.role !== 'owner'))) {
     throw conflict('You cannot deactivate yourself or change your own role');
   }
-  if (password) changes.password_hash = await hashPassword(password, config);
+  if (password) {
+    changes.password_hash = await hashPassword(password, config);
+    changes.phone = null; // a new password from the owner also removes the linked number
+  }
 
   return db.transaction(async (trx) => {
     await getUser(trx, ctx.garageId, id);

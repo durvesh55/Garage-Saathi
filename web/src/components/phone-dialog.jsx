@@ -11,7 +11,7 @@ const shown = (phone) => `+91 ${phone.slice(2, 7)} ${phone.slice(7)}`;
  */
 export function PhoneDialog({ onClose }) {
   const { user, setUser } = useSession();
-  const [form, setForm] = useState({ phone: '', code: '' });
+  const [form, setForm] = useState({ phone: '', password: '', code: '' });
   const [step, setStep] = useState(user.phone ? 'linked' : 'number');
 
   const remove = useAction(async () => {
@@ -19,7 +19,7 @@ export function PhoneDialog({ onClose }) {
     setStep('number');
   });
   const send = useAction(async () => {
-    await api.post('/auth/phone/send', { phone: form.phone });
+    await api.post('/auth/phone/send', { phone: form.phone, password: form.password });
     setStep('code');
   });
   const confirm = useAction(async () => {
@@ -49,6 +49,9 @@ export function PhoneDialog({ onClose }) {
         <p>Add your number to sign in, or reset your password, with a code sent on WhatsApp.</p>
         <Field label="WhatsApp number" name="phone" error={send.error}>
           <input {...bind(form, setForm, 'phone')} inputmode="tel" autocomplete="tel" placeholder="98765 43210" autofocus />
+        </Field>
+        <Field label="Your password" name="password" error={send.error} hint="A linked number can sign in, so we check it is you.">
+          <input {...bind(form, setForm, 'password')} type="password" autocomplete="current-password" />
         </Field>
       </FormDialog>
     );
