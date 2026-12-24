@@ -8,11 +8,14 @@ import { ThemeButton } from '../components/theme-button.jsx';
 import { ActionForm, bind, ErrorBox, Field } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { useAction, useLoad } from '../lib/hooks.js';
+import { WhatsAppCode } from './whatsapp-code.jsx';
 
 const MODES = {
   signin: { title: 'Welcome back', intro: 'Sign in to your garage.', submit: 'Sign in' },
   register: { title: 'Start your garage', intro: 'You can add staff and prices afterwards.', submit: 'Create garage' },
   forgot: { title: 'Forgot your password?', intro: 'We will email you a link to choose a new password.', submit: 'Send link' },
+  code: { title: 'Sign in with WhatsApp' },
+  'code-reset': { title: 'Reset with WhatsApp' },
 };
 
 export const Pitch = ({ children }) => (
@@ -39,7 +42,7 @@ export const Pitch = ({ children }) => (
 export function Login({ start, onSignedIn }) {
   const [mode, setMode] = useState(start);
   const [sentTo, setSentTo] = useState(null);
-  const { demo } = useLoad(() => api.get('/health').catch(() => ({})), []).data ?? {};
+  const { demo, whatsapp_login: whatsapp } = useLoad(() => api.get('/health').catch(() => ({})), []).data ?? {};
   const [form, setForm] = useState({ garage_name: '', name: '', email: '', password: '' });
   const creating = mode === 'register';
   const action = useAction(async () => {
@@ -63,7 +66,12 @@ export function Login({ start, onSignedIn }) {
   return (
     <Pitch>
       <h1>{MODES[mode].title}</h1>
-      {sentTo ? (
+      {mode.startsWith('code') ? (
+        <WhatsAppCode
+          key={mode} purpose={mode === 'code' ? 'signin' : 'reset'}
+          onSignedIn={onSignedIn} onBack={switchTo('signin')}
+        />
+      ) : sentTo ? (
         <p role="status">
           If {sentTo} has an account, a link is on its way. It works for 60 minutes. Check your spam folder too.
         </p>
@@ -110,11 +118,17 @@ export function Login({ start, onSignedIn }) {
       )}
       {mode === 'signin' ? (
         <>
+          {whatsapp && <button class="plain" onClick={switchTo('code')}>Sign in with a WhatsApp code</button>}
           <button class="plain" onClick={switchTo('forgot')}>Forgot password?</button>
           <button class="plain" onClick={switchTo('register')}>Register a new garage</button>
         </>
       ) : (
-        <button class="plain" onClick={switchTo('signin')}>Back to sign in</button>
+        <>
+          {whatsapp && mode === 'forgot' && (
+            <button class="plain" onClick={switchTo('code-reset')}>Reset with a WhatsApp code instead</button>
+          )}
+          <button class="plain" onClick={switchTo('signin')}>Back to sign in</button>
+        </>
       )}
     </Pitch>
   );

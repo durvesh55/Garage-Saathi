@@ -1,7 +1,7 @@
 import { createContext } from 'preact';
 import { useCallback, useContext, useEffect, useState } from 'preact/hooks';
 
-/** { user, garage, gstRates, canManage, isOwner, reloadGarage, signOut } */
+/** { user, garage, gstRates, canManage, isOwner, whatsappLogin, reloadGarage, setUser, signOut } */
 export const Session = createContext(null);
 export const useSession = () => useContext(Session);
 

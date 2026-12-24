@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { BranchDialog } from './components/branches.jsx';
+import { PhoneDialog } from './components/phone-dialog.jsx';
 import { Icon } from './components/icons.jsx';
 import { InstallButton } from './components/install-button.jsx';
 import { LanguageButton } from './components/language-button.jsx';
@@ -96,8 +97,11 @@ function StaffApp({ route }) {
     setError(null);
     try {
       const { user } = await api.get('/auth/me');
-      const { branch_id, settings, gst_rates, ai_helper, demo } = await api.get('/settings');
-      setSession({ user, branchId: branch_id, garage: settings, gstRates: gst_rates, aiHelper: ai_helper, demo });
+      const { branch_id, settings, gst_rates, ai_helper, demo, whatsapp_login } = await api.get('/settings');
+      setSession({
+        user, branchId: branch_id, garage: settings, gstRates: gst_rates, aiHelper: ai_helper, demo,
+        whatsappLogin: whatsapp_login,
+      });
     } catch (problem) {
       if (problem.status === 401) setSession(null);
       else setError(problem);
@@ -137,6 +141,7 @@ function StaffApp({ route }) {
     canManage: session.user.role !== 'technician',
     isOwner: session.user.role === 'owner',
     reloadGarage: load,
+    setUser: (user) => setSession((old) => ({ ...old, user })),
     async signOut() {
       await api.post('/auth/logout').catch(() => {});
       setSession(null);
@@ -183,6 +188,11 @@ function Shell({ route: { parts: [section, id, action] }, session, children }) {
         {branch}
         <LanguageButton class="wide-only" />
         <button class="wide-only" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>{themeIcon}</button>
+        {session.whatsappLogin && (
+          <button class="wide-only" aria-label="Your WhatsApp number" title="Your WhatsApp number" onClick={() => setDialog('phone')}>
+            <Icon name="send" />
+          </button>
+        )}
         <button class="wide-only" aria-label={`Sign out ${session.user.name}`} title={`Sign out ${session.user.name}`} onClick={session.signOut}>
           <Icon name="out" />
         </button>
@@ -200,6 +210,7 @@ function Shell({ route: { parts: [section, id, action] }, session, children }) {
         </nav>
       )}
       {dialog === 'branches' && <BranchDialog onClose={() => setDialog(null)} />}
+      {dialog === 'phone' && <PhoneDialog onClose={() => setDialog(null)} />}
       {dialog === 'more' && (
         <Dialog title={session.user.name} onClose={() => setDialog(null)}>
           <div class="menu">
@@ -209,6 +220,9 @@ function Shell({ route: { parts: [section, id, action] }, session, children }) {
             <InstallButton class="plain" />
             <LanguageButton class="plain" />
             <button class="plain" onClick={toggleTheme}>{themeIcon}{themeLabel}</button>
+            {session.whatsappLogin && (
+              <button class="plain" onClick={() => setDialog('phone')}><Icon name="send" />Your WhatsApp number</button>
+            )}
             <button class="plain" onClick={session.signOut}><Icon name="out" />Sign out</button>
           </div>
         </Dialog>

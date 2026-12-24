@@ -27,7 +27,7 @@ const settingsSchema = (config) =>
       .transform((id) => id || null).nullable().default(null),
   });
 
-export function settingsRoutes({ db, config }) {
+export function settingsRoutes({ db, config, whatsappLogin = false }) {
   const router = Router();
   const schema = settingsSchema(config);
 
@@ -35,6 +35,7 @@ export function settingsRoutes({ db, config }) {
     const settings = await db('garages').where({ id: req.ctx.garageId }).first(FIELDS);
     res.json({
       branch_id: req.ctx.garageId, settings, gst_rates: config.gstRates, ai_helper: config.aiHelper, demo: config.demo,
+      whatsapp_login: whatsappLogin,
     });
   };
 

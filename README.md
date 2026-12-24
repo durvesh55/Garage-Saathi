@@ -184,6 +184,16 @@ npm run reset-link -- owner@example.com
 
 Anyone with the link can take over that account, so check who is asking first. Owners can also set a new password for staff under Settings.
 
+## Signing in with a WhatsApp code
+
+People can sign in, or choose a new password, with a code sent to them on WhatsApp. The codes come from your own [OpenWA-OTP](https://github.com/UmangSattawan/OpenWA-OTP) server, a separate program you run next to this one:
+
+1. Run OpenWA-OTP and open its console. Under **Auth**, link a spare WhatsApp number; its free mode uses WhatsApp Web unofficially, and the number can get banned. Under **Apps**, create an app and copy its key.
+2. Set `OTP_SERVICE_URL` (the OpenWA-OTP address), `OTP_APP` (the app's slug) and `OTP_API_KEY` in `.env`, then restart. The key stays on this server and never reaches a browser.
+3. Each person then opens **Your WhatsApp number** (in **More** on a phone, or the send icon at the top on a computer) and adds their number, confirming it with a code.
+
+The sign-in screen then shows **Sign in with a WhatsApp code**, and **Forgot password?** offers a WhatsApp code too. Codes only go to numbers confirmed this way, wrong codes count towards the same 15-minute lock as wrong passwords, and the reply never shows whether a number has an account. Leave the three settings empty to turn it off.
+
 ## Showing a demo on Vercel
 
 The repository is ready to deploy on Vercel for a demo. `vercel.json` publishes `web/dist` and runs the API from `api/index.js` as one function with a demo garage.

@@ -4,7 +4,7 @@ import { now } from '../../lib/query.js';
 import { assertEmailFree, hashPassword, revokeAccess } from '../auth/service.js';
 import { addEntry } from '../money/cashbook.js';
 
-const FIELDS = ['id', 'name', 'email', 'role', 'active', 'salary', 'created_at'];
+const FIELDS = ['id', 'name', 'email', 'phone', 'role', 'active', 'salary', 'created_at'];
 const toUser = (row) => ({ ...row, active: Boolean(row.active) });
 
 export async function listUsers(db, garageId) {

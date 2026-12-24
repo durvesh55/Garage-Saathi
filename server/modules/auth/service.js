@@ -44,7 +44,8 @@ export async function logAuth(db, { userId = null, email = null, event, ip = nul
   }
 }
 
-async function recordFailure(db, config, user, email, ip) {
+/** Counts a failed sign-in, by password or WhatsApp code, and locks the account after too many. */
+export async function recordFailure(db, config, user, email, ip) {
   if (!user) return logAuth(db, { email, event: 'login_failed', ip });
   await db('users').where({ id: user.id }).increment('failed_logins', 1);
   const { failed_logins } = await db('users').where({ id: user.id }).first('failed_logins');
@@ -58,13 +59,25 @@ async function recordFailure(db, config, user, email, ip) {
   return logAuth(db, { userId: user.id, email, event: 'locked', ip });
 }
 
-export async function verifyLogin(db, config, { email, password }, ip = null) {
-  const user = await db('users').where({ email }).first();
+export function assertNotLocked(config, user) {
   if (user?.locked_until && user.locked_until > now()) {
     throw new AppError(
-      429, 'account_locked', `Too many wrong passwords. Try again in ${config.accountLockMinutes} minutes.`
+      429, 'account_locked', `Too many wrong tries. Try again in ${config.accountLockMinutes} minutes.`
     );
   }
+}
+
+/** Clears the count of failed tries and notes the sign-in. */
+export async function recordSuccess(db, user, ip) {
+  if (user.failed_logins || user.locked_until) {
+    await db('users').where({ id: user.id }).update({ failed_logins: 0, locked_until: null });
+  }
+  await logAuth(db, { userId: user.id, email: user.email, event: 'login_ok', ip });
+}
+
+export async function verifyLogin(db, config, { email, password }, ip = null) {
+  const user = await db('users').where({ email }).first();
+  assertNotLocked(config, user);
   // Compare against a placeholder for unknown emails, so response time does
   // not reveal which addresses have accounts.
   placeholderHash ??= await hashPassword(randomBytes(16).toString('hex'), config);
@@ -73,10 +86,7 @@ export async function verifyLogin(db, config, { email, password }, ip = null) {
     await recordFailure(db, config, user, email, ip);
     throw new AppError(401, 'bad_login', 'Email or password is incorrect');
   }
-  if (user.failed_logins || user.locked_until) {
-    await db('users').where({ id: user.id }).update({ failed_logins: 0, locked_until: null });
-  }
-  await logAuth(db, { userId: user.id, email, event: 'login_ok', ip });
+  await recordSuccess(db, user, ip);
   return user;
 }
 

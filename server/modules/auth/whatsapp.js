@@ -1,0 +1,76 @@
+import { AppError, conflict, invalidField } from '../../lib/errors.js';
+import {
+  assertNotLocked, hashPassword, logAuth, recordFailure, recordSuccess, revokeAccess,
+} from './service.js';
+
+// Signing in and resetting a password with a code sent on WhatsApp. Codes go only to a number
+// its owner has confirmed with an earlier code, so a mistyped number cannot open an account.
+
+const BAD_CODE = 'That code is wrong or has expired. Ask for a new one.';
+
+/** Sends a code if the number belongs to an active account. Says nothing either way. */
+export async function sendSignInCode(db, otp, phone) {
+  const user = await db('users').where({ phone, active: true }).first('id');
+  if (user) await otp.send(phone);
+}
+
+/**
+ * Checks a sign-in or reset code. Wrong codes count towards the same lock as wrong passwords,
+ * so codes cannot be guessed faster than passwords. Returns the user.
+ */
+async function checkCode(db, config, otp, { phone, code }, ip) {
+  const user = await db('users').where({ phone }).first();
+  assertNotLocked(config, user);
+  // Asked even for unknown numbers, so timing does not show which numbers have accounts.
+  const right = await otp.check(phone, code);
+  if (!user || !right || !user.active) {
+    await recordFailure(db, config, user, user?.email ?? null, ip);
+    throw new AppError(401, 'bad_code', BAD_CODE, { code: BAD_CODE });
+  }
+  return user;
+}
+
+export async function signInWithCode(db, config, otp, input, ip = null) {
+  const user = await checkCode(db, config, otp, input, ip);
+  await recordSuccess(db, user, ip);
+  return user;
+}
+
+/** Sets a new password and signs the person out everywhere, like an emailed reset link. */
+export async function resetWithCode(db, config, otp, { password, ...input }, ip = null) {
+  const user = await checkCode(db, config, otp, input, ip);
+  const password_hash = await hashPassword(password, config);
+  await db.transaction(async (trx) => {
+    await trx('users').where({ id: user.id })
+      .update({ password_hash, failed_logins: 0, locked_until: null });
+    await revokeAccess(trx, user.id);
+    await logAuth(trx, { userId: user.id, email: user.email, event: 'password_reset', ip });
+  });
+}
+
+async function assertPhoneFree(db, userId, phone) {
+  const owner = await db('users').where({ phone }).whereNot({ id: userId }).first('id');
+  if (owner) throw conflict('That WhatsApp number is already linked to another account');
+}
+
+/** Sends a code to a number someone signed in wants to link to their account. */
+export async function sendLinkCode(db, otp, userId, phone) {
+  await assertPhoneFree(db, userId, phone);
+  await otp.send(phone);
+}
+
+export async function linkPhone(db, otp, userId, { phone, code }) {
+  await assertPhoneFree(db, userId, phone);
+  if (!(await otp.check(phone, code))) throw invalidField('code', BAD_CODE);
+  try {
+    await db('users').where({ id: userId }).update({ phone });
+  } catch (error) {
+    // Someone else linked the same number at the same moment.
+    if (await db('users').where({ phone }).whereNot({ id: userId }).first('id')) {
+      throw conflict('That WhatsApp number is already linked to another account');
+    }
+    throw error;
+  }
+}
+
+export const unlinkPhone = (db, userId) => db('users').where({ id: userId }).update({ phone: null });

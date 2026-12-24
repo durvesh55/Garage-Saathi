@@ -350,4 +350,27 @@ export const HINDI = {
   'Bookings from customers': 'ग्राहकों की बुकिंग', 'Service due and unpaid bills': 'सर्विस ड्यू और बाकी बिल',
   'Money in and out each day': 'रोज़ का आना-जाना पैसा', 'GST, pending and sales reports': 'GST, बाकी और बिक्री रिपोर्ट',
   'Billing and collection trends': 'बिलिंग और वसूली का रुझान', 'Garage details and staff': 'गैराज की जानकारी और स्टाफ',
+
+  // Signing in with a WhatsApp code
+  'Sign in with WhatsApp': 'WhatsApp से साइन इन', 'Reset with WhatsApp': 'WhatsApp से रीसेट',
+  'Sign in with a WhatsApp code': 'WhatsApp कोड से साइन इन करें', 'Reset with a WhatsApp code instead': 'इसकी जगह WhatsApp कोड से रीसेट करें',
+  'We will send a code to the WhatsApp number linked to your account.': 'आपके खाते से जुड़े WhatsApp नंबर पर कोड भेजेंगे।',
+  'WhatsApp number': 'WhatsApp नंबर', 'Your WhatsApp number': 'आपका WhatsApp नंबर', 'Send code': 'कोड भेजें', 'Code': 'कोड',
+  'Did not get it? Send again': 'नहीं मिला? फिर से भेजें',
+  'If {} is linked to an account, a code is on its way on WhatsApp. Only numbers added under “Your WhatsApp number” after signing in get codes.':
+    'अगर {} किसी खाते से जुड़ा है तो WhatsApp पर कोड भेज दिया है। कोड सिर्फ़ उन नंबरों पर आता है जो साइन इन करके “आपका WhatsApp नंबर” में जोड़े गए हैं।',
+  'Password changed. You have been signed out everywhere. Sign in with your new password.': 'पासवर्ड बदल गया। आप हर जगह से साइन आउट हो गए। नए पासवर्ड से साइन इन करें।',
+  'Add your number to sign in, or reset your password, with a code sent on WhatsApp.': 'अपना नंबर जोड़ें, ताकि WhatsApp पर आए कोड से साइन इन या पासवर्ड रीसेट कर सकें।',
+  'We sent a code to {} on WhatsApp. Type it here to link the number.': '{} पर WhatsApp से कोड भेजा है। नंबर जोड़ने के लिए उसे यहाँ लिखें।',
+  '{} is linked. You can sign in, or reset your password, with a code sent to it on WhatsApp.': '{} जुड़ा है। इस पर WhatsApp से आए कोड से साइन इन या पासवर्ड रीसेट कर सकते हैं।',
+  'WhatsApp number linked': 'WhatsApp नंबर जुड़ गया',
+  'That code is wrong or has expired. Ask for a new one.': 'कोड गलत है या उसका समय निकल गया। नया कोड मँगाएँ।',
+  'code: That code is wrong or has expired. Ask for a new one.': 'कोड: कोड गलत है या उसका समय निकल गया। नया कोड मँगाएँ।',
+  'That WhatsApp number is already linked to another account': 'यह WhatsApp नंबर पहले से किसी और खाते से जुड़ा है',
+  'A code was sent a moment ago. Wait {n} seconds and try again.': 'अभी कोड भेजा गया था। {1} सेकंड रुककर फिर कोशिश करें।',
+  'WhatsApp codes are not working right now. Try again later, or use your password.': 'WhatsApp कोड अभी काम नहीं कर रहे। बाद में कोशिश करें, या पासवर्ड से साइन इन करें।',
+  'WhatsApp codes are not set up on this server.': 'इस सर्वर पर WhatsApp कोड चालू नहीं हैं।',
+  'Too many wrong tries. Try again in {n} minutes.': 'बहुत बार गलत हुआ। {1} मिनट बाद फिर कोशिश करें।',
+  'phone: must be a 10-digit Indian mobile number': 'फ़ोन: 10 अंकों का मोबाइल नंबर लिखें',
+  'code: must be the number sent on WhatsApp': 'कोड: WhatsApp पर आया नंबर लिखें'
 };

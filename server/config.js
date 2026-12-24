@@ -35,6 +35,21 @@ function mailSettings(env) {
   return { smtpUrl: env.SMTP_URL, from: env.MAIL_FROM };
 }
 
+// Signing in with a WhatsApp code needs all three, or none.
+function otpSettings(env) {
+  const names = ['OTP_SERVICE_URL', 'OTP_APP', 'OTP_API_KEY'];
+  const given = names.filter((name) => env[name]);
+  if (!given.length) return null;
+  if (given.length < names.length) {
+    throw new Error(`WhatsApp codes need all of ${names.join(', ')}. Missing: ${names.filter((n) => !env[n]).join(', ')}`);
+  }
+  const url = env.OTP_SERVICE_URL;
+  if (!URL.canParse(url) || !/^https?:$/.test(new URL(url).protocol)) {
+    throw new Error(`OTP_SERVICE_URL must be a full web address, got "${url}"`);
+  }
+  return { url: url.replace(/\/+$/, ''), app: env.OTP_APP, apiKey: env.OTP_API_KEY };
+}
+
 // Cookies are marked Secure only in production. Running an https site without that would
 // send sign-in cookies over plain http without any sign of a problem, so refuse to start.
 function assertProductionForHttps(env) {
@@ -55,6 +70,7 @@ export function loadConfig(env = process.env) {
     gstRates: gstRates(env.GST_RATES || '0,5,12,18,28'),
     publicBaseUrl: baseUrl(env.PUBLIC_BASE_URL),
     mail: mailSettings(env),
+    otp: otpSettings(env),
     aiHelper: env.AI_HELPER === 'true',
     demo: env.DEMO_MODE === 'true',
     publicLinkDays: integer(env, 'PUBLIC_LINK_DAYS', 0), // 0 means customer links never expire

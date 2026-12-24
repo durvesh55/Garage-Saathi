@@ -2,14 +2,16 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { AppError } from '../../lib/errors.js';
-import { parse, text } from '../../lib/validate.js';
+import { mobile, parse, text } from '../../lib/validate.js';
 import { requireUser } from '../../middleware/auth.js';
 import { getUser } from '../users/service.js';
 import { emailResetLink, resetPassword } from './reset.js';
 import {
   createSession, endSession, registerGarage, SESSION_COOKIE, verifyLogin,
 } from './service.js';
-
+import {
+  linkPhone, resetWithCode, sendLinkCode, sendSignInCode, signInWithCode, unlinkPhone,
+} from './whatsapp.js';
 // Easy-to-guess passwords that are long enough to pass the length rule.
 const COMMON_PASSWORDS = new Set([
   'password12', 'password123', 'password1234', '1234567890', '0123456789', 'qwertyuiop', 'qwerty12345',
@@ -28,8 +30,12 @@ const registerSchema = z.strictObject({ garage_name: text(), name: text(), email
 const forgotSchema = z.strictObject({ email });
 const resetSchema = z.strictObject({ token: text(100), password });
 const loginSchema = z.strictObject({ email, password: z.string().min(1, 'is required').max(200) });
+const code = z.string().trim().regex(/^\d{4,8}$/, 'must be the number sent on WhatsApp');
+const phoneSchema = z.strictObject({ phone: mobile });
+const codeSchema = z.strictObject({ phone: mobile, code });
+const codeResetSchema = z.strictObject({ phone: mobile, code, password });
 
-export function authRoutes({ db, config, mailer }) {
+export function authRoutes({ db, config, mailer, otp }) {
   const router = Router();
   const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: config.production, path: '/' };
 
@@ -82,6 +88,47 @@ export function authRoutes({ db, config, mailer }) {
   router.post('/reset', limiter, async (req, res) => {
     await resetPassword(db, config, parse(resetSchema, req.body), req.ip);
     res.status(204).end();
+  });
+
+  // WhatsApp codes, through the OpenWA-OTP server in config.otp.
+  const needOtp = (req, res, next) => {
+    if (!otp) throw new AppError(503, 'whatsapp_not_set_up', 'WhatsApp codes are not set up on this server.');
+    next();
+  };
+
+  router.post('/code/send', needOtp, forgotLimiter, async (req, res) => {
+    const { phone } = parse(phoneSchema, req.body);
+    // Reply first, so neither the answer nor its timing shows whether the number has an account.
+    res.status(202).json({ ok: true });
+    sendSignInCode(db, otp, phone).catch((error) =>
+      console.error('Could not send a WhatsApp sign-in code:', error.message)
+    );
+  });
+
+  router.post('/code/login', needOtp, limiter, async (req, res) => {
+    const user = await signInWithCode(db, config, otp, parse(codeSchema, req.body), req.ip);
+    await signIn(res, user, 200);
+  });
+
+  router.post('/code/reset', needOtp, limiter, async (req, res) => {
+    await resetWithCode(db, config, otp, parse(codeResetSchema, req.body), req.ip);
+    res.status(204).end();
+  });
+
+  // Linking a WhatsApp number to the signed-in person's own account.
+  router.post('/phone/send', needOtp, requireUser(db), forgotLimiter, async (req, res) => {
+    await sendLinkCode(db, otp, req.ctx.userId, parse(phoneSchema, req.body).phone);
+    res.status(204).end();
+  });
+
+  router.post('/phone', needOtp, requireUser(db), limiter, async (req, res) => {
+    await linkPhone(db, otp, req.ctx.userId, parse(codeSchema, req.body));
+    res.json({ user: await getUser(db, req.ctx.homeGarageId, req.ctx.userId) });
+  });
+
+  router.delete('/phone', requireUser(db), async (req, res) => {
+    await unlinkPhone(db, req.ctx.userId);
+    res.json({ user: await getUser(db, req.ctx.homeGarageId, req.ctx.userId) });
   });
 
   router.post('/logout', async (req, res) => {

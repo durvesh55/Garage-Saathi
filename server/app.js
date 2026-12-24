@@ -27,11 +27,13 @@ import { reportRoutes } from './modules/reports/routes.js';
 import { settingsRoutes } from './modules/settings/routes.js';
 import { userRoutes } from './modules/users/routes.js';
 import { createWhatsAppSender } from './whatsapp/index.js';
+import { createOtpClient } from './whatsapp/otpClient.js';
 
 const WEB_DIST = fileURLToPath(new URL('../web/dist', import.meta.url));
 
 export function createApp({
   db, config, mailer = createMailer(config), assistant = createAssistant(config),
+  otp = createOtpClient(config.otp),
 }) {
   const sender = createWhatsAppSender(config.whatsapp);
   const app = express();
@@ -50,8 +52,8 @@ export function createApp({
 
   // In demo mode the sign-in page offers the demo owner's login.
   const demo = config.demo ? { email: 'owner@example.com', password: PASSWORD } : null;
-  app.get('/api/health', (req, res) => res.json({ ok: true, demo }));
-  app.use('/api/auth', authRoutes({ db, config, mailer }));
+  app.get('/api/health', (req, res) => res.json({ ok: true, demo, whatsapp_login: Boolean(otp) }));
+  app.use('/api/auth', authRoutes({ db, config, mailer, otp }));
 
   const publicLimit = publicLimiter(config); // one count for every link customers open
   app.use('/api/public', publicRoutes({ db, config, publicLimit }));
@@ -59,7 +61,7 @@ export function createApp({
   const signedIn = [requireUser(db), apiLimiter(config)];
   const heavy = heavyLimiter(config);
   app.use('/api/users', ...signedIn, userRoutes({ db, config }));
-  app.use('/api/settings', ...signedIn, settingsRoutes({ db, config }));
+  app.use('/api/settings', ...signedIn, settingsRoutes({ db, config, whatsappLogin: Boolean(otp) }));
   app.use('/api/items', ...signedIn, itemRoutes({ db, config }));
   app.use('/api/customers', ...signedIn, customerRoutes({ db }));
   app.use('/api/vehicles', ...signedIn, vehicleRoutes({ db }));
