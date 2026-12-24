@@ -23,10 +23,12 @@ export async function sendSignInCode(db, otp, phone) {
  * so codes cannot be guessed faster than passwords. Returns the user.
  */
 async function checkCode(db, config, otp, { phone, code }, ip) {
-  const user = await db('users').where({ phone }).first();
   const reject = () => new AppError(401, 'bad_code', BAD_CODE, { code: BAD_CODE });
   // Asked first and for every number, locked or unknown too, so timing shows nothing.
+  // OpenWA-OTP allows 5 tries for each code, which caps guesses sent all at once.
   const right = await otp.check(phone, code);
+  // Read after the check, so a lock set by a guess finishing meanwhile counts.
+  const user = await db('users').where({ phone }).first();
   if (user?.locked_until && user.locked_until > now()) throw reject();
   if (!user || !right || !user.active) {
     await recordFailure(db, config, user, user?.email ?? null, ip);
