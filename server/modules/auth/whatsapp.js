@@ -25,9 +25,9 @@ export async function sendSignInCode(db, otp, phone) {
 async function checkCode(db, config, otp, { phone, code }, ip) {
   const user = await db('users').where({ phone }).first();
   const reject = () => new AppError(401, 'bad_code', BAD_CODE, { code: BAD_CODE });
-  if (user?.locked_until && user.locked_until > now()) throw reject();
-  // Asked even for unknown numbers, so timing does not show which numbers have accounts.
+  // Asked first and for every number, locked or unknown too, so timing shows nothing.
   const right = await otp.check(phone, code);
+  if (user?.locked_until && user.locked_until > now()) throw reject();
   if (!user || !right || !user.active) {
     await recordFailure(db, config, user, user?.email ?? null, ip);
     throw reject();
@@ -83,13 +83,18 @@ export async function linkPhone(db, config, otp, userId, { phone, code, password
   const user = await checkPassword(db, config, userId, password, ip);
   if (!(await otp.check(phone, code))) throw invalidField('code', BAD_CODE);
   if (await takenByOther(db, userId, phone)) throw conflict(TAKEN);
+  let changed;
   try {
-    await db('users').where({ id: userId }).update({ phone });
+    // Only if the password checked above is still the account's: a reset at the same moment wins.
+    changed = await db('users')
+      .where({ id: userId, password_hash: user.password_hash, active: true })
+      .update({ phone });
   } catch (error) {
     // Someone else linked the same number at the same moment.
     if (await takenByOther(db, userId, phone)) throw conflict(TAKEN);
     throw error;
   }
+  if (!changed) throw invalidField('password', 'is wrong');
   await logAuth(db, { userId, email: user.email, event: 'phone_linked', ip });
 }
 
