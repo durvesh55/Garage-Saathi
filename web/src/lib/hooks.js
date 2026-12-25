@@ -1,11 +1,15 @@
 import { createContext } from 'preact';
 import { useCallback, useContext, useEffect, useState } from 'preact/hooks';
+import { offline } from './api.js';
 
 /** { user, garage, gstRates, canManage, isOwner, whatsappLogin, reloadGarage, setUser, signOut } */
 export const Session = createContext(null);
 export const useSession = () => useContext(Session);
 
-/** Loads data when `deps` change, ignoring replies that arrive out of order. */
+/**
+ * Loads data when `deps` change, ignoring replies that arrive out of order. What came from the
+ * phone's saved copy, or did not load at all, is loaded again once the internet is back.
+ */
 export function useLoad(load, deps) {
   const [state, setState] = useState({ data: null, error: null, loading: true });
   const [version, setVersion] = useState(0);
@@ -19,7 +23,19 @@ export function useLoad(load, deps) {
     return () => { current = false; };
   }, [...deps, version]);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  const stale = offline.isSavedCopy(state.data) || state.error?.status === 0;
+  useEffect(() => (stale ? offline.onReconnect(reload) : undefined), [stale]);
   return { ...state, reload };
+}
+
+/** { online, waiting, failed, elsewhere }: whether the server can be reached, and what has not uploaded. */
+export function useOffline() {
+  const [status, setStatus] = useState(offline.getStatus);
+  useEffect(() => {
+    setStatus(offline.getStatus());
+    return offline.onStatus(setStatus);
+  }, []);
+  return status;
 }
 
 /** Wraps an action with a busy flag (no double submits) and its last error. */

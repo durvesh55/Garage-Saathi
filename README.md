@@ -76,7 +76,22 @@ Owners can add branches and switch between them from the garage name at the top.
 
 ## Installing it on a phone
 
-Open the app in the phone's browser and choose **Install app** or **Add to Home Screen**. Browsers only offer this over https (or on `localhost`). The app still needs a connection to work: no garage data is kept on the phone.
+Open the app in the phone's browser and choose **Install app** or **Add to Home Screen**. Browsers only offer this over https (or on `localhost`).
+
+## Working without internet
+
+Open the app once with internet after installing or updating it. After that it opens without a connection.
+
+| Without internet | What happens |
+|---|---|
+| Jobs, Bills and any screen you have opened before | Show the last saved copy, with a notice that it may be out of date |
+| Customers and the price book | Can be searched (up to 5,000 of each) |
+| New customers, vehicles, job cards and draft bills | Are saved on the phone and upload when the internet is back and the app is open |
+| Issuing bills, payments, stock, photos, PDFs and WhatsApp | Need a connection |
+
+Entries that have not uploaded are listed under **Waiting to upload**, from the notice at the top. If the server refuses one, such as a vehicle that someone else has added since, it stays there with the reason until you correct or delete it. An entry sent twice on a weak connection is saved once.
+
+**This keeps customer and bill details on the phone**, so use a screen lock. Staff accounts and passwords are never kept. Signing out clears everything, and warns first if something has not uploaded. If a sign-in is ended from elsewhere, the copies are cleared the next time the phone is online. Saved copies stop being shown after 14 days.
 
 ## Accounting
 
@@ -99,6 +114,8 @@ It uses Claude Opus 5.5. If that model declines a request, Anthropic automatical
 ## PDF bills and WhatsApp
 
 An issued bill has a **View PDF** button and a **Send on WhatsApp** button. The second opens WhatsApp with the customer and message filled in, and staff press send.
+
+While money is due, the message lists the ways to pay: your UPI ID (from Settings) and paying at the garage. The "vehicle is ready" message includes the same once the job's bill is issued. WhatsApp does not make UPI links tappable, so the **Pay with a UPI app** button is on the page the message links to.
 
 WhatsApp links can only carry text, so the bill goes as a link to a page with the PDF and the UPI code. That link only works if customers can reach the app:
 

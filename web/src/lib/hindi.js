@@ -375,5 +375,24 @@ export const HINDI = {
   'WhatsApp codes are not set up on this server.': 'इस सर्वर पर WhatsApp कोड चालू नहीं हैं।',
   'Too many wrong tries. Try again in {n} minutes.': 'बहुत बार गलत हुआ। {1} मिनट बाद फिर कोशिश करें।',
   'phone: must be a 10-digit Indian mobile number': 'फ़ोन: 10 अंकों का मोबाइल नंबर लिखें',
-  'code: must be the number sent on WhatsApp': 'कोड: WhatsApp पर आया नंबर लिखें'
+  'code: must be the number sent on WhatsApp': 'कोड: WhatsApp पर आया नंबर लिखें',
+  // Without internet
+  'Waiting to upload': 'अपलोड होना बाकी', '{n} waiting to upload': '{1} अपलोड होना बाकी', 'Edit vehicle': 'गाड़ी बदलें', 'New vehicle': 'नई गाड़ी',
+  '{n} could not be uploaded. Check them': '{1} अपलोड नहीं हुए। जाँचें',
+  '{n} waiting to upload in another branch. Switch to it to upload them.': '{1} दूसरी ब्रांच में अपलोड होने बाकी हैं। अपलोड करने के लिए उस ब्रांच में जाएँ।',
+  'No internet. Showing what this phone last saved, which may be out of date.': 'इंटरनेट नहीं है। इस फ़ोन में पिछली बार सेव हुई जानकारी दिख रही है, जो पुरानी हो सकती है।',
+  'These are saved on this phone only. They upload by themselves when the internet is back and the app is open. Job card numbers are given then.':
+    'ये सिर्फ़ इस फ़ोन में सेव हैं। इंटरनेट आने पर, ऐप खुला हो तो अपने आप अपलोड हो जाएँगे। जॉब कार्ड का नंबर तभी मिलेगा।',
+  'Everything has been uploaded.': 'सब कुछ अपलोड हो गया है।', 'Delete this entry?': 'यह एंट्री हटाएँ?', 'Deleted from this phone': 'इस फ़ोन से हटाया',
+  'It has not been uploaded, so it cannot be brought back.': 'यह अपलोड नहीं हुई है, इसलिए वापस नहीं आ सकेगी।',
+  '{n} entry uploaded': '{1} एंट्री अपलोड हुई', '{n} entries uploaded': '{1} एंट्री अपलोड हुईं',
+  '{n} not uploaded yet. Signing out deletes them from this phone. Sign out anyway?': '{1} एंट्री अभी अपलोड नहीं हुईं। साइन आउट करने पर वे इस फ़ोन से मिट जाएँगी। फिर भी साइन आउट करें?',
+  'No internet. You can still add customers, job cards and draft bills. Everything else needs a connection.': 'इंटरनेट नहीं है। ग्राहक, जॉब कार्ड और ड्राफ़्ट बिल फिर भी जोड़ सकते हैं। बाकी सब के लिए इंटरनेट चाहिए।',
+  'No internet, and this page has not been saved on this phone yet.': 'इंटरनेट नहीं है, और यह पेज अभी इस फ़ोन में सेव नहीं हुआ है।',
+  'This is saved on your phone but not uploaded yet. Do this once it has uploaded.': 'यह आपके फ़ोन में सेव है पर अभी अपलोड नहीं हुआ। अपलोड होने के बाद करें।',
+  'Another waiting entry uses this one. Change or delete that first.': 'अपलोड होने वाली एक और एंट्री इसे इस्तेमाल करती है। पहले उसे बदलें या हटाएँ।',
+  'This entry is no longer on this phone': 'यह एंट्री अब इस फ़ोन में नहीं है',
+  'You have changed branch or account since this was made. Reload the page.': 'इसके बाद ब्रांच या खाता बदल गया है। पेज दोबारा खोलें।',
+  'The message includes the bill and how to pay.': 'संदेश में बिल और पेमेंट का तरीका भी जाएगा।',
+  'Issue the bill first if you want the message to include the amount and how to pay.': 'संदेश में रकम और पेमेंट का तरीका भेजना हो तो पहले बिल जारी करें।',
 };

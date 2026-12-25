@@ -1,41 +1,37 @@
-export class ApiError extends Error {
-  constructor(status, { message, fields } = {}) {
-    super(message ?? 'Something went wrong. Please try again.');
-    this.status = status;
-    this.fields = fields ?? {};
-  }
+import { createOffline } from './offline.js';
+import { browserStore } from './offline-store.js';
+
+export { ApiError, toQuery } from './offline.js';
+
+async function send(method, path, body, { headers = {}, signal } = {}) {
+  const response = await fetch(`/api${path}`, {
+    method,
+    signal,
+    headers: body === undefined ? headers : { ...headers, 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = response.status === 204 ? null : await response.json().catch(() => ({}));
+  return { ok: response.ok, status: response.status, data };
 }
 
-let onSignedOut = () => {};
-export const setSignedOutHandler = (handler) => { onSignedOut = handler; };
+// Two tabs share the phone's storage, so they take turns. Browsers only offer locks over https.
+const exclusive = navigator.locks && ((work) => navigator.locks.request('garage-entries', work));
 
-async function call(method, path, body) {
-  let response;
-  try {
-    response = await fetch(`/api${path}`, {
-      method,
-      headers: body === undefined ? {} : { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new ApiError(0, { message: 'Cannot reach the server. Check your connection and try again.' });
-  }
-  if (response.status === 204) return null;
-  const data = await response.json().catch(() => ({}));
-  if (response.ok) return data;
-  if (response.status === 401 && !path.startsWith('/auth/')) onSignedOut();
-  throw new ApiError(response.status, data.error);
+/** Screens use this for everything. src/lib/offline.js explains what happens without internet. */
+export const offline = createOffline({ store: browserStore, send, exclusive: exclusive || undefined });
+export const api = offline;
+export const { setSignedOutHandler } = offline;
+
+const CHECK_EVERY = 15_000;
+function lookAgain() {
+  if (document.visibilityState !== 'visible') return;
+  const { online, waiting } = offline.getStatus();
+  if (!online) offline.check();
+  else if (waiting) offline.sync();
 }
+setInterval(lookAgain, CHECK_EVERY);
+window.addEventListener('online', lookAgain);
+document.addEventListener('visibilitychange', lookAgain);
 
-export const api = {
-  get: (path, query = {}) => call('GET', path + toQuery(query)),
-  post: (path, body) => call('POST', path, body),
-  put: (path, body) => call('PUT', path, body),
-  patch: (path, body) => call('PATCH', path, body),
-  delete: (path) => call('DELETE', path),
-};
-
-export function toQuery(values) {
-  const used = Object.entries(values).filter(([, value]) => value !== '' && value != null);
-  return used.length ? `?${new URLSearchParams(used)}` : '';
-}
+// Ask the browser not to clear the phone's copy when space runs low, once something depends on it.
+offline.onStatus(({ waiting }) => { if (waiting) navigator.storage?.persist?.().catch(() => {}); });

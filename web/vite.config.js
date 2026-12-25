@@ -13,8 +13,18 @@ const splashMark = {
   ].join('')),
 };
 
+// Lists the files the app needs to open without internet, for public/sw.js to save. The front
+// page's pictures and the fonts for other alphabets are left out to save the phone's data.
+const offlineFiles = {
+  name: 'offline-files',
+  generateBundle(options, bundle) {
+    const needed = Object.keys(bundle).filter((name) => /\.(js|css)$/.test(name) || /-latin-wght-.*\.woff2$/.test(name));
+    this.emitFile({ type: 'asset', fileName: 'offline-files.json', source: JSON.stringify(needed.map((name) => `/${name}`)) });
+  },
+};
+
 export default defineConfig({
-  plugins: [splashMark],
+  plugins: [splashMark, offlineFiles],
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   define: { __BUILD__: JSON.stringify(Date.now().toString(36)) }, // names the offline cache
   build: { outDir: 'dist', emptyOutDir: true },

@@ -3,7 +3,7 @@ export const TABLES = [
   'garages', 'users', 'items', 'customers', 'vehicles', 'bills', 'bill_lines', 'payments',
   'bill_counters', 'stock_movements', 'bill_audit_log', 'jobs', 'job_events', 'reminder_log',
   'auth_log', 'suppliers', 'purchases', 'cash_entries', 'job_advances', 'job_photos',
-  'purchase_orders', 'appointments', 'feedback',
+  'purchase_orders', 'appointments', 'feedback', 'saved_entries',
 ];
 /** Sign-ins and reset links are left behind. People simply sign in again. */
 export const NOT_COPIED = ['sessions', 'password_resets'];

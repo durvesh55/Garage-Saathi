@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { idParam, isoDate, optionalText, paging, parse, sortBy } from '../../lib/validate.js';
+import { saveOnce } from '../../lib/save-once.js';
 import { managers } from '../../middleware/auth.js';
 import { lineSchema } from '../bills/line-schema.js';
 import {
@@ -54,7 +55,11 @@ export function jobRoutes({ db, config, sender }) {
     res.json({ staff });
   });
   router.post('/', async (req, res) => {
-    res.status(201).json({ job: await createJob(db, req.ctx, parse(schema, req.body)) });
+    const input = parse(schema, req.body);
+    const { record, repeated } = await saveOnce(
+      db, req, 'job', (trx) => createJob(trx, req.ctx, input), (trx, id) => getJob(trx, req.ctx.garageId, id)
+    );
+    res.status(201).json({ job: record, repeated });
   });
   router.get('/:id', async (req, res) => {
     res.json({ job: await getJob(db, req.ctx.garageId, idParam(req)) });

@@ -535,3 +535,8 @@ dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem;
 .photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
 .mic select { width: auto; }
 .mic [aria-pressed='true'] { border-color: var(--bad); color: var(--bad); }
+
+/* No internet, or entries that have not uploaded */
+.connection { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem 1rem; padding: .45rem 1rem; border-bottom: 1px solid var(--line); background: var(--card); font-size: .9rem; text-align: center; }
+.connection.warn { background: #7a3d00; color: #fff; }
+.connection a { color: inherit; font-weight: 600; }

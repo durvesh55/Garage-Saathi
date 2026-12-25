@@ -5,9 +5,10 @@ import { Icon } from './components/icons.jsx';
 import { InstallButton } from './components/install-button.jsx';
 import { LanguageButton } from './components/language-button.jsx';
 import { Logo } from './components/logo.jsx';
-import { Dialog, Empty, ErrorBox, Page, Toast } from './components/ui.jsx';
-import { api, setSignedOutHandler } from './lib/api.js';
-import { Session } from './lib/hooks.js';
+import { Dialog, Empty, ErrorBox, notify, Page, Toast } from './components/ui.jsx';
+import { offline, setSignedOutHandler } from './lib/api.js';
+import { Session, useOffline } from './lib/hooks.js';
+import { t } from './lib/i18n.js';
 import { navigate, setLeaveGuard, useRoute } from './lib/router.js';
 import { hideSplash } from './lib/splash.js';
 import { useTheme } from './lib/theme.js';
@@ -31,6 +32,7 @@ import { Reminders } from './screens/reminders.jsx';
 import { Reports } from './screens/reports.jsx';
 import { ResetPassword } from './screens/reset.jsx';
 import { Settings } from './screens/settings.jsx';
+import { Waiting } from './screens/waiting.jsx';
 
 // section, label, icon, and who may see it
 const NAV = [
@@ -49,6 +51,9 @@ const ON_BOTTOM_BAR = 4; // the rest go under "More" on phones
 function screenFor({ parts: [section, id, action], query }, session) {
   // Opened from the Jobs page, so it has no entry of its own in the menu.
   if (section === 'appointments') return <Appointments />;
+  if (section === 'waiting') return <Waiting />;
+  // Not uploaded yet, so there is no full page for it. It can still be edited.
+  if (id?.startsWith('-') && action !== 'edit') return <Waiting key={id} section={section} id={Number(id)} />;
   const allowed = NAV.find(([name]) => name === section);
   if (!allowed || (allowed[3] && !session[allowed[3]])) return <NotFound />;
   const customerId = query.get('customer');
@@ -96,8 +101,8 @@ function StaffApp({ route }) {
   async function load() {
     setError(null);
     try {
-      const { user } = await api.get('/auth/me');
-      const { branch_id, settings, gst_rates, ai_helper, demo, whatsapp_login } = await api.get('/settings');
+      const { user, settings: found } = await offline.loadSession();
+      const { branch_id, settings, gst_rates, ai_helper, demo, whatsapp_login } = found;
       setSession({
         user, branchId: branch_id, garage: settings, gstRates: gst_rates, aiHelper: ai_helper, demo,
         whatsappLogin: whatsapp_login,
@@ -110,6 +115,7 @@ function StaffApp({ route }) {
   useEffect(() => {
     setSignedOutHandler(() => { setLeaveGuard(null); setSession(null); });
     load();
+    return offline.onUploaded((count) => notify(`${count} ${count === 1 ? 'entry' : 'entries'} uploaded`));
   }, []);
 
   // The opening screen lifts once the first real screen can be shown.
@@ -133,7 +139,7 @@ function StaffApp({ route }) {
     const [page] = route.parts;
     if (!page) return <Landing />;
     const start = page === 'register' ? 'register' : 'signin';
-    return <Login key={start} start={start} onSignedIn={load} />;
+    return <Login key={start} start={start} onSignedIn={async () => { await offline.signedIn(); await load(); }} />;
   }
 
   const value = {
@@ -143,7 +149,12 @@ function StaffApp({ route }) {
     reloadGarage: load,
     setUser: (user) => setSession((old) => ({ ...old, user })),
     async signOut() {
-      await api.post('/auth/logout').catch(() => {});
+      const { waiting, elsewhere } = offline.getStatus();
+      if (waiting + elsewhere > 0) {
+        const question = `${waiting + elsewhere} not uploaded yet. Signing out deletes them from this phone. Sign out anyway?`;
+        if (!window.confirm(t(question))) return;
+      }
+      await offline.signOut();
       setSession(null);
       navigate('/');
     },
@@ -156,6 +167,19 @@ function StaffApp({ route }) {
       </Shell>
       <Toast />
     </Session.Provider>
+  );
+}
+
+/** Says when the server cannot be reached, and what has not uploaded yet. */
+function Connection() {
+  const { online, waiting, failed, elsewhere } = useOffline();
+  if (online && !waiting && !elsewhere) return null;
+  return (
+    <div class={online && !failed ? 'connection' : 'connection warn'} role="status">
+      {!online && <span>No internet. Showing what this phone last saved, which may be out of date.</span>}
+      {waiting > 0 && <a href="#/waiting">{failed > 0 ? `${failed} could not be uploaded. Check them` : `${waiting} waiting to upload`}</a>}
+      {elsewhere > 0 && <span>{elsewhere} waiting to upload in another branch. Switch to it to upload them.</span>}
+    </div>
   );
 }
 
@@ -197,6 +221,7 @@ function Shell({ route: { parts: [section, id, action] }, session, children }) {
           <Icon name="out" />
         </button>
       </header>
+      <Connection />
       {children}
       {!editing && (
         <nav class="bottom-nav" aria-label="Main">

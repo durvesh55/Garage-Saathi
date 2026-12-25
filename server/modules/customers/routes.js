@@ -3,9 +3,10 @@ import { z } from 'zod';
 import {
   gstin, idParam, mobile, optionalText, paging, parse, stateCode, text,
 } from '../../lib/validate.js';
+import { saveOnce } from '../../lib/save-once.js';
 import { managers } from '../../middleware/auth.js';
 import {
-  addVehicle, createCustomer, deleteCustomer, deleteVehicle, getCustomer, listCustomers,
+  addVehicle, createCustomer, deleteCustomer, deleteVehicle, getCustomer, getVehicle, listCustomers,
   updateCustomer, updateVehicle, vehicleHistory, walkInCustomer,
 } from './service.js';
 
@@ -43,7 +44,10 @@ export function customerRoutes({ db }) {
   });
   router.post('/', async (req, res) => {
     const input = parse(createSchema, req.body);
-    res.status(201).json({ customer: await createCustomer(db, req.ctx, input) });
+    const { record, repeated } = await saveOnce(
+      db, req, 'customer', (trx) => createCustomer(trx, req.ctx, input), (trx, id) => getCustomer(trx, req.ctx.garageId, id)
+    );
+    res.status(201).json({ customer: record, repeated });
   });
   router.post('/walk-in', async (req, res) => {
     res.json({ customer: await walkInCustomer(db, req.ctx) });
@@ -61,7 +65,11 @@ export function customerRoutes({ db }) {
   });
   router.post('/:id/vehicles', async (req, res) => {
     const input = parse(vehicleSchema, req.body);
-    res.status(201).json({ vehicle: await addVehicle(db, req.ctx, idParam(req), input) });
+    const customerId = idParam(req);
+    const { record, repeated } = await saveOnce(
+      db, req, 'vehicle', (trx) => addVehicle(trx, req.ctx, customerId, input), (trx, id) => getVehicle(trx, req.ctx.garageId, id)
+    );
+    res.status(201).json({ vehicle: record, repeated });
   });
   return router;
 }

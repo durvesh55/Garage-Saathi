@@ -13,6 +13,8 @@ async function findActive(db, table, garageId, id, label) {
 const findCustomer = (db, garageId, id) => findActive(db, 'customers', garageId, id, 'Customer');
 const findVehicle = (db, garageId, id) => findActive(db, 'vehicles', garageId, id, 'Vehicle');
 
+export const getVehicle = async (db, garageId, id) => strip(await findVehicle(db, garageId, id));
+
 /** Searches by name, phone number or registration number. */
 export async function listCustomers(db, garageId, { q, ...paging }) {
   const query = db('customers').where({ garage_id: garageId, deleted_at: null, walk_in: false });

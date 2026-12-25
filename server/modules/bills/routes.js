@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   idParam, isoDate, MAX_PRICE, optionalText, paging, paise, parse, stateCode, text, sortBy,
 } from '../../lib/validate.js';
+import { saveOnce } from '../../lib/save-once.js';
 import { managers } from '../../middleware/auth.js';
 import { billUpiLink, qrSvg } from '../../lib/upi.js';
 import { listChanges } from './audit.js';
@@ -51,7 +52,11 @@ export function billRoutes({ db, config, sender, heavy }) {
     res.json(await listBills(db, req.ctx.garageId, parse(listSchema, req.query)));
   });
   router.post('/', async (req, res) => {
-    res.status(201).json({ bill: await createBill(db, req.ctx, parse(schema, req.body)) });
+    const input = parse(schema, req.body);
+    const { record, repeated } = await saveOnce(
+      db, req, 'bill', (trx) => createBill(trx, req.ctx, input), (trx, id) => getBill(trx, req.ctx.garageId, id)
+    );
+    res.status(201).json({ bill: record, repeated });
   });
   router.get('/:id', async (req, res) => {
     res.json({ bill: await getBill(db, req.ctx.garageId, idParam(req)) });
