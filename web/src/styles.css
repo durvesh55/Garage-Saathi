@@ -404,7 +404,7 @@ td button { min-height: 32px; padding: 0 .6rem; }
 .upi img { width: min(180px, 60vw); border-radius: 6px; background: #fff; }
 
 /* Dialogs and toast */
-dialog { width: min(540px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 1.2rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); color: var(--ink); box-shadow: 0 20px 60px rgb(10 25 55 / .35); }
+dialog { width: min(540px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 1.2rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); color: var(--ink); text-align: start; box-shadow: 0 20px 60px rgb(10 25 55 / .35); }
 dialog::backdrop { background: rgb(10 22 48 / .5); }
 dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .4rem; }
