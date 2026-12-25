@@ -94,6 +94,11 @@ export function JobDetail({ id }) {
                 <section class="card pad">
                   <h2>Vehicle is ready</h2>
                   <WhatsAppButton path={`/jobs/${id}/whatsapp`} body={{ kind: 'ready' }} label="Tell the customer" onSent={state.reload} />
+                  <p class="sub">
+                    {job.bill && job.bill.status !== 'draft'
+                      ? 'The message includes the bill and how to pay.'
+                      : 'Issue the bill first if you want the message to include the amount and how to pay.'}
+                  </p>
                 </section>
               )}
               {job.lines.length > 0 && !cancelled && (

@@ -40,10 +40,12 @@ export async function sendOnWhatsApp(db, config, sender, ctx, id) {
     table: 'bills', garageId: ctx.garageId, id, fallback: 'issued_at',
   });
   const url = config.publicBaseUrl && `${config.publicBaseUrl}/#/bill/${public_token}`;
+  // Today's UPI ID, not the one from when the bill was made, so money never goes to an old account.
+  const garage = await db('garages').where({ id: ctx.garageId }).first('upi_id');
   // The bill keeps the number it was issued with. Send to today's, in case that one was mistyped.
   const current = await db('customers').where({ id: bill.customer_id, garage_id: ctx.garageId }).first('whatsapp');
   const result = await sender.send({
-    to: current?.whatsapp || bill.customer.whatsapp, text: billMessage(bill, url),
+    to: current?.whatsapp || bill.customer.whatsapp, text: billMessage(bill, url, garage.upi_id),
   });
   // With a link we only know that WhatsApp was opened, not that staff pressed send.
   await logChange(db, ctx, id, result.type === 'sent' ? 'whatsapp_sent' : 'whatsapp_opened');

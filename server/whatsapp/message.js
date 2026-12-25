@@ -16,8 +16,25 @@ function itemList(lines) {
 const compose = (sections) =>
   sections.map((lines) => lines.filter(Boolean).join('\n')).filter(Boolean).join('\n\n');
 
-/** `url` is null until the app has a public address. */
-export const billMessage = (bill, url) =>
+/**
+ * How to pay what is still due, or nothing when it is all paid. WhatsApp does not make upi://
+ * links tappable, so the UPI ID is written out and the button is on the bill's own page.
+ */
+const waysToPay = (bill, upiId) =>
+  bill.balance > 0
+    ? [
+        `*Ways to pay ${formatRupees(bill.balance)}*`,
+        upiId && `UPI ID: ${upiId}`,
+        upiId && 'Use Google Pay, PhonePe, Paytm or any UPI app.',
+        upiId && `Write ${bill.bill_no} in the payment note.`,
+        upiId ? 'Or pay at the garage.' : 'Pay at the garage.',
+      ]
+    : [];
+
+const billLink = (bill, url) => [url && `${bill.balance > 0 ? 'View and pay' : 'View'} your bill: ${url}`];
+
+/** `url` is null until the app has a public address, and `upiId` until the owner adds one. */
+export const billMessage = (bill, url, upiId) =>
   compose([
     [`Hello ${bill.customer.name},`, `Here is your bill from ${bill.garage.name}.`],
     [
@@ -31,7 +48,8 @@ export const billMessage = (bill, url) =>
       bill.paid_total > 0 && `Paid: ${formatRupees(bill.paid_total)}`,
       bill.balance > 0 ? `Balance due: ${formatRupees(bill.balance)}` : 'Fully paid. Thank you!',
     ],
-    [url && `${bill.balance > 0 ? 'View and pay' : 'View'} your bill: ${url}`],
+    waysToPay(bill, upiId),
+    billLink(bill, url),
   ]);
 
 /** The owner's end-of-day note. */
@@ -115,8 +133,19 @@ export const trackMessage = (job, garage, url) =>
     [url],
   ]);
 
-export const readyMessage = (job, garage) =>
+/** `bill` is the job's issued bill, if it has one. Until then the amount is not final. */
+export const readyMessage = (job, garage, bill, url) =>
   compose([
     [`Hello ${job.customer_name},`, `Good news! Your vehicle ${job.vehicle_reg_no} is ready to collect from ${garage.name}.`],
     [garage.address, garage.phone && `Phone: ${garage.phone}`],
+    ...(bill ? [
+      [
+        `Bill no: ${bill.bill_no}`,
+        `*Total: ${formatRupees(bill.grand_total)}*`,
+        bill.paid_total > 0 && `Paid: ${formatRupees(bill.paid_total)}`,
+        bill.balance > 0 ? `Balance due: ${formatRupees(bill.balance)}` : 'Fully paid. Thank you!',
+      ],
+      waysToPay(bill, garage.upi_id),
+      billLink(bill, url),
+    ] : []),
   ]);

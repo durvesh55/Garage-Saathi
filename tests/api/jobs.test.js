@@ -137,3 +137,21 @@ test('jobs reject bad input and stay inside their garage', async () => {
   const { public_token } = await db('jobs').where({ id: job.id }).first();
   await request(app).get(`/api/public/estimates/${public_token}`).expect(409);
 });
+
+test('the ready message has payment options once the bill is issued, but not for a draft', async () => {
+  const owner = await newGarage(app, { upi_id: 'garage@okaxis' });
+  const item = await newItem(owner);
+  const job = await newJob(owner, { lines: [{ item_id: item.id, qty: 1000 }] });
+  await owner.post(`/api/jobs/${job.id}/status`).send({ status: 'ready' }).expect(200);
+  const { body: { bill } } = await owner.post(`/api/jobs/${job.id}/bill`).expect(201);
+  const ready = async () => {
+    const res = await owner.post(`/api/jobs/${job.id}/whatsapp`).send({ kind: 'ready' }).expect(200);
+    return new URL(res.body.url).searchParams.get('text');
+  };
+  assert.ok(!(await ready()).includes('Ways to pay'));
+  await issue(owner, bill.id);
+  const text = await ready();
+  for (const part of ['*Ways to pay ₹118.00*', 'UPI ID: garage@okaxis', `${BASE}/#/bill/`]) assert.ok(text.includes(part), part);
+  const token = text.split('/#/bill/')[1];
+  await request(app).get(`/api/public/bills/${token}`).expect(200);
+});

@@ -3,7 +3,7 @@ import { expiredLink, linkExpired, newToken, tokenForSending } from '../../lib/l
 import { now, orderFrom, paginate, whereContains } from '../../lib/query.js';
 import { estimateMessage, readyMessage, trackMessage } from '../../whatsapp/message.js';
 import { loadReference, priceBill, resolveLines } from '../bills/draft.js';
-import { insertBill } from '../bills/service.js';
+import { getBill, insertBill } from '../bills/service.js';
 import { addPhoto, listPhotos, removePhoto, sendPhoto } from './photos.js';
 import { addAdvance, advanceTotal, listAdvances, voidAdvance } from '../money/advances.js';
 
@@ -282,7 +282,12 @@ export async function messageCustomer(db, config, sender, ctx, id, kind) {
     text = trackMessage(job, garage, `${config.publicBaseUrl}/#${await trackPath(db, config, ctx.garageId, id)}`);
   } else if (kind === 'ready') {
     if (job.status !== 'ready') throw conflict('Mark the job ready first');
-    text = readyMessage(job, garage);
+    // A draft can still change, so only an issued bill's amount is sent.
+    const bill = job.bill && job.bill.status !== 'draft' ? await getBill(db, ctx.garageId, job.bill.id) : null;
+    const token = bill && await tokenForSending(db, config, {
+      table: 'bills', garageId: ctx.garageId, id: bill.id, fallback: 'issued_at',
+    });
+    text = readyMessage(job, garage, bill, bill && config.publicBaseUrl && `${config.publicBaseUrl}/#/bill/${token}`);
   } else {
     if (!job.lines.length) throw invalid('Add parts or labour to the estimate first');
     const public_token = await tokenForSending(db, config, {

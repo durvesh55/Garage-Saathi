@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { estimateMessage } from '../../server/whatsapp/message.js';
+import { billMessage, estimateMessage, readyMessage } from '../../server/whatsapp/message.js';
 
 const garage = { name: 'Sp Two Wheeler Service Centre', phone: '7350427719' };
 const job = {
@@ -44,4 +44,27 @@ test('a missing phone, vehicle model or long list is handled', () => {
   assert.ok(!plain.includes('*undefined*') && !plain.includes('**'));
   assert.ok(plain.includes('*Bare Garage*\nJobcard is created for your vehicle\n*Veh. No: MH25AE6117*'));
   assert.ok(plain.includes('and 3 more items'));
+});
+
+const issued = {
+  customer: { name: 'Asha' }, garage, bill_no: 'GS/26-27/0001', bill_date: '2026-12-25', vehicle: null, lines: job.lines,
+  grand_total: 58_000, paid_total: 8_000, balance: 50_000,
+};
+
+test('an unpaid bill message lists the ways to pay, and a paid one does not', () => {
+  const text = billMessage(issued, 'https://bills.example.com/#/bill/abc', 'garage@okaxis');
+  assert.ok(text.endsWith([
+    '*Ways to pay ₹500.00*', 'UPI ID: garage@okaxis', 'Use Google Pay, PhonePe, Paytm or any UPI app.',
+    'Write GS/26-27/0001 in the payment note.', 'Or pay at the garage.', '',
+    'View and pay your bill: https://bills.example.com/#/bill/abc',
+  ].join('\n')), text);
+  assert.ok(!billMessage(issued, null, null).includes('UPI'));
+  assert.ok(!billMessage({ ...issued, paid_total: 58_000, balance: 0 }, null, 'garage@okaxis').includes('garage@okaxis'));
+});
+
+test('the ready message carries the bill and ways to pay once there is an issued bill', () => {
+  const place = { ...garage, upi_id: 'garage@okaxis' };
+  const text = readyMessage(job, place, issued, null);
+  for (const part of ['ready to collect', 'Balance due: ₹500.00', 'UPI ID: garage@okaxis']) assert.ok(text.includes(part), part);
+  assert.ok(!readyMessage(job, place, null, null).includes('UPI'));
 });
