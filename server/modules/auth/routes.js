@@ -38,7 +38,7 @@ const linkSendSchema = z.strictObject({ phone: mobile, password: currentPassword
 const linkSchema = z.strictObject({ phone: mobile, code, password: currentPassword });
 const codeResetSchema = z.strictObject({ phone: mobile, code, password });
 
-export function authRoutes({ db, config, mailer, otp }) {
+export function authRoutes({ db, config, mailer, otp, keepAlive }) {
   const router = Router();
   const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: config.production, path: '/' };
 
@@ -81,11 +81,12 @@ export function authRoutes({ db, config, mailer, otp }) {
         503, 'email_not_set_up', 'Reset emails are not set up. Ask whoever runs this app for a reset link.'
       );
     }
-    // Reply first, so neither the answer nor its timing shows whether the account exists.
-    res.status(202).json({ ok: true });
-    emailResetLink(db, config, mailer, input.email).catch((error) =>
+    // Reply without waiting, so neither the answer nor its timing shows whether the account exists.
+    // keepAlive comes first, because the host may pause the app the moment it replies.
+    keepAlive(emailResetLink(db, config, mailer, input.email).catch((error) =>
       console.error('Could not send a password reset email:', error.message)
-    );
+    ));
+    res.status(202).json({ ok: true });
   });
 
   router.post('/reset', limiter, async (req, res) => {
@@ -101,11 +102,11 @@ export function authRoutes({ db, config, mailer, otp }) {
 
   router.post('/code/send', needOtp, forgotLimiter, async (req, res) => {
     const { phone } = parse(phoneSchema, req.body);
-    // Reply first, so neither the answer nor its timing shows whether the number has an account.
-    res.status(202).json({ ok: true });
-    sendSignInCode(db, otp, phone).catch((error) =>
+    // Reply without waiting, so neither the answer nor its timing shows whether the number has an account.
+    keepAlive(sendSignInCode(db, otp, phone).catch((error) =>
       console.error('Could not send a WhatsApp sign-in code:', error.message)
-    );
+    ));
+    res.status(202).json({ ok: true });
   });
 
   router.post('/code/login', needOtp, limiter, async (req, res) => {

@@ -228,3 +228,13 @@ test('the client sends the key and reads OpenWA-OTP replies', async () => {
     console.error = quiet;
   }
 });
+
+test('the host is told to keep running until the code has been sent', async (t) => {
+  const pending = [];
+  const slow = { send: async () => {}, check: async () => false };
+  const other = await startApp({ otp: slow, keepAlive: (work) => pending.push(work) });
+  t.after(() => other.db.destroy());
+  await request(other.app).post('/api/auth/code/send').send({ phone: '98765 43210' }).expect(202);
+  assert.equal(pending.length, 1);
+  await pending[0];
+});

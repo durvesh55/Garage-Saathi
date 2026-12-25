@@ -96,18 +96,18 @@ test('limits requests, and says so when email is not set up', async () => {
   await other.db.destroy();
 });
 
-test('the host is told to keep running until the email has gone', async () => {
+test('the host is told to keep running until the email has gone', async (t) => {
   const pending = [];
   let delivered = false;
   const mailer = { send: async () => { await sleep(50); delivered = true; } };
   const other = await startApp({ mailer, publicBaseUrl: BASE, keepAlive: (work) => pending.push(work) });
+  t.after(() => other.db.destroy()); // even on failure, or the test run never ends
   const agent = await newGarage(other.app);
   const address = (await agent.get('/api/auth/me')).body.user.email;
   await request(other.app).post('/api/auth/forgot').send({ email: address }).expect(202);
   assert.equal(pending.length, 1);
   await pending[0];
   assert.equal(delivered, true);
-  await other.db.destroy();
 });
 
 test('email settings must be complete', () => {

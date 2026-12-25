@@ -267,6 +267,12 @@ Set `NODE_ENV=production` and serve the app over https, because sign-in cookies 
 5. On each phone: open the site, then **Install app** (Android, Chrome) or Share,
    **Add to Home Screen** (iPhone, Safari).
 
+For **Forgot password?** emails, also add `SMTP_URL` and `MAIL_FROM` for Production **together**, then
+redeploy. The site will not start with only `SMTP_URL`. With Gmail, turn on 2-Step Verification, make an app
+password at myaccount.google.com/apppasswords, and use it without its spaces:
+`smtps://you%40gmail.com:apppassword@smtp.gmail.com:465` (`%40` stands for the @ in your address).
+`PUBLIC_BASE_URL` is only needed if you use your own domain.
+
 To move what is already on this computer instead of starting empty, do this before step 4, and do
 not register: `npm run db:copy -- data/garage.sqlite "postgres://..."`.
 

@@ -1,6 +1,7 @@
 // Runs the whole API as one Vercel function, with a demo garage in a temporary database.
 // Vercel gives functions no permanent disk, so the data is rebuilt whenever the function starts
 // cold, and anything added during a demo is lost then. To keep real data, use a host with a disk.
+import { waitUntil } from '@vercel/functions';
 import { createApp } from '../server/app.js';
 import { loadDemoConfig } from '../server/config.js';
 import { loadDemo } from '../server/db/demo.js';
@@ -13,7 +14,7 @@ async function start() {
   const db = createDb(config.databaseUrl);
   await db.migrate.latest();
   if (config.demo) await loadDemo(db, config, { history: true });
-  return createApp({ db, config });
+  return createApp({ db, config, keepAlive: waitUntil });
 }
 
 let starting;

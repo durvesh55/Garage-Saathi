@@ -31,9 +31,13 @@ import { createOtpClient } from './whatsapp/otpClient.js';
 
 const WEB_DIST = fileURLToPath(new URL('../web/dist', import.meta.url));
 
+/**
+ * `keepAlive(promise)` is told about work that goes on after a reply. Hosts that pause the app
+ * once it has replied, such as Vercel, need it to know when they may.
+ */
 export function createApp({
   db, config, mailer = createMailer(config), assistant = createAssistant(config),
-  otp = createOtpClient(config.otp),
+  otp = createOtpClient(config.otp), keepAlive = () => {},
 }) {
   const sender = createWhatsAppSender(config.whatsapp);
   const app = express();
@@ -53,7 +57,7 @@ export function createApp({
   // In demo mode the sign-in page offers the demo owner's login.
   const demo = config.demo ? { email: 'owner@example.com', password: PASSWORD } : null;
   app.get('/api/health', (req, res) => res.json({ ok: true, demo, whatsapp_login: Boolean(otp) }));
-  app.use('/api/auth', authRoutes({ db, config, mailer, otp }));
+  app.use('/api/auth', authRoutes({ db, config, mailer, otp, keepAlive }));
 
   const publicLimit = publicLimiter(config); // one count for every link customers open
   app.use('/api/public', publicRoutes({ db, config, publicLimit }));
