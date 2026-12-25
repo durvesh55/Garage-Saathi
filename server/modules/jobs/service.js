@@ -283,7 +283,9 @@ export async function messageCustomer(db, config, sender, ctx, id, kind) {
   } else if (kind === 'ready') {
     if (job.status !== 'ready') throw conflict('Mark the job ready first');
     // A draft can still change, so only an issued bill's amount is sent.
-    const bill = job.bill && job.bill.status !== 'draft' ? await getBill(db, ctx.garageId, job.bill.id) : null;
+    const issued = job.bill && job.bill.status !== 'draft' ? await getBill(db, ctx.garageId, job.bill.id) : null;
+    // The job's customer can be changed after billing. Never send one person's bill to another.
+    const bill = issued?.customer_id === job.customer_id ? issued : null;
     const token = bill && await tokenForSending(db, config, {
       table: 'bills', garageId: ctx.garageId, id: bill.id, fallback: 'issued_at',
     });

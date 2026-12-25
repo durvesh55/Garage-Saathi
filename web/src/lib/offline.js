@@ -126,7 +126,9 @@ export function createOffline({
 
   // ---- Requests ----
 
-  async function request(method, path, body, { headers, limit } = {}) {
+  /** `anyScope` is for finding out who is signed in. Everything else must match who this tab shows. */
+  async function request(method, path, body, { headers, limit, anyScope = path.startsWith('/auth/') } = {}) {
+    if (scope && !anyScope) headers = { ...headers, 'x-entry-scope': scope };
     const stop = new AbortController();
     const timer = limit && setTimeout(() => stop.abort(), limit);
     let reply;
@@ -169,11 +171,11 @@ export function createOffline({
    * Loads from the server. On a connection too weak to answer, it gives up when there is a saved
    * copy to show, but only after a second, tiny request fails too: a slow report is not "offline".
    */
-  async function load(path, hasCopy) {
-    if (!hasCopy) return request('GET', path);
+  async function load(path, hasCopy, options) {
+    if (!hasCopy) return request('GET', path, undefined, options);
     if (!online) throw new ApiError(0, { message: NO_REPLY });
     let timer;
-    const reply = request('GET', path);
+    const reply = request('GET', path, undefined, options);
     const tooSlow = new Promise((resolve) => { timer = setTimeout(resolve, patience, 'slow'); });
     try {
       if ((await Promise.race([reply, tooSlow])) !== 'slow') return await reply;
@@ -199,7 +201,7 @@ export function createOffline({
     let data;
     try {
       const { user } = await load('/auth/me', usable);
-      const settings = await load('/settings', usable);
+      const settings = await load('/settings', usable, { anyScope: true });
       data = { user, settings };
     } catch (error) {
       if (error.status === 401) await forget();
@@ -305,7 +307,7 @@ export function createOffline({
     return -lastId;
   }
   const newKey = () => [...random(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-  const headersFor = (key) => ({ 'x-entry-key': key, 'x-entry-scope': scope });
+  const headersFor = (key) => ({ 'x-entry-key': key });
 
   const realId = async (id) => (id < 0 ? (await quietly(store.read('ids', `${scope}|${-id}`))) ?? id : id);
   const idIn = (path) => Number(/\/(-\d+)(?=\/|$|\?)/.exec(path)?.[1] ?? 0);

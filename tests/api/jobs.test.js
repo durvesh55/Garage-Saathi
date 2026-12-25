@@ -155,3 +155,18 @@ test('the ready message has payment options once the bill is issued, but not for
   const token = text.split('/#/bill/')[1];
   await request(app).get(`/api/public/bills/${token}`).expect(200);
 });
+
+test('the ready message leaves the bill out if the job was moved to another customer', async () => {
+  const owner = await newGarage(app, { upi_id: 'garage@okaxis' });
+  const item = await newItem(owner);
+  const job = await newJob(owner, { lines: [{ item_id: item.id, qty: 1000 }] });
+  const { body: { bill } } = await owner.post(`/api/jobs/${job.id}/bill`).expect(201);
+  await issue(owner, bill.id);
+  const other = await newCustomer(owner, { name: 'Bina', whatsapp: '98765 00000' });
+  await owner.put(`/api/jobs/${job.id}`)
+    .send(body(job, { customer_id: other.id, vehicle_id: other.vehicles[0].id })).expect(200);
+  await owner.post(`/api/jobs/${job.id}/status`).send({ status: 'ready' }).expect(200);
+  const res = await owner.post(`/api/jobs/${job.id}/whatsapp`).send({ kind: 'ready' }).expect(200);
+  const text = new URL(res.body.url).searchParams.get('text');
+  assert.ok(text.includes('Bina') && !text.includes('/#/bill/') && !text.includes('Total'), text);
+});

@@ -225,6 +225,24 @@ test('when a sign-in ends, copies go but waiting entries stay for the same perso
   assert.equal((await owner.get('/api/jobs')).body.total, 1);
 });
 
+test('a tab left open in another branch cannot read or save there', async () => {
+  const owner = await newGarage(app);
+  const phone = await signedInPhone(owner);
+  await phone.offline.get('/branches');
+  await owner.post('/api/branches').send({ name: 'Second', bill_prefix: 'SB' }).expect(201);
+  const { branches } = await phone.offline.get('/branches');
+  const second = branches.find((b) => !b.current);
+  const otherTab = newPhone(memoryStore(), phone.cookies);
+  await otherTab.offline.loadSession();
+  await otherTab.offline.post('/branches/switch', { branch_id: second.id });
+  const before = phone.store.rows.size;
+  await assert.rejects(phone.offline.get('/customers', { page: 7 }), (e) => e.code === 'wrong_scope');
+  await assert.rejects(phone.offline.post('/customers', { name: 'A', whatsapp: '9876543210' }), (e) => e.code === 'wrong_scope');
+  assert.equal(phone.store.rows.size, before);
+  assert.equal((await phone.offline.loadSession()).settings.branch_id, second.id);
+  assert.equal((await phone.offline.get('/customers')).total, 0);
+});
+
 test('a connection too weak to answer falls back to the saved copy', async () => {
   const owner = await newGarage(app);
   const phone = await signedInPhone(owner);

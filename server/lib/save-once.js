@@ -1,19 +1,12 @@
-import { AppError, conflict, invalid } from './errors.js';
+import { conflict, invalid } from './errors.js';
 import { now } from './query.js';
 
 /**
  * Runs `create(trx)` once for each X-Entry-Key, so an entry that a phone sends again makes one
  * record, not two. A repeat gets that record from `load(trx, id)`. Requests without a key are
  * simply created.
- *
- * X-Entry-Scope is the person and branch the entry was made in ("user:branch"). It stops a
- * page left open in one branch from saving into another.
  */
 export async function saveOnce(db, req, kind, create, load) {
-  const scope = req.get('x-entry-scope');
-  if (scope && scope !== `${req.ctx.userId}:${req.ctx.garageId}`) {
-    throw new AppError(409, 'wrong_scope', 'You have changed branch or account since this was made. Reload the page.');
-  }
   const entry_key = req.get('x-entry-key');
   if (!entry_key) return { record: await create(db), repeated: false };
   if (!/^[\w-]{16,64}$/.test(entry_key)) throw invalid('X-Entry-Key must be 16 to 64 letters or digits');
