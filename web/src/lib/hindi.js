@@ -395,4 +395,9 @@ export const HINDI = {
   'You have changed branch or account since this was made. Reload the page.': 'इसके बाद ब्रांच या खाता बदल गया है। पेज दोबारा खोलें।',
   'The message includes the bill and how to pay.': 'संदेश में बिल और पेमेंट का तरीका भी जाएगा।',
   'Issue the bill first if you want the message to include the amount and how to pay.': 'संदेश में रकम और पेमेंट का तरीका भेजना हो तो पहले बिल जारी करें।',
+  'Installing the app': 'ऐप इंस्टॉल हो रहा है',
+  'This can take a minute. Then open Garage Saathi from its icon on your home screen or in your list of apps.': 'इसमें एक मिनट लग सकता है। फिर होम स्क्रीन या ऐप की सूची में गैराज साथी के निशान से खोलें।',
+  'This page is open inside another app, which cannot install it. Open it in Safari first.': 'यह पेज किसी और ऐप के अंदर खुला है, जहाँ से इंस्टॉल नहीं हो सकता। पहले इसे Safari में खोलें।',
+  'This page is open inside another app, which cannot install it. Open it in Chrome first.': 'यह पेज किसी और ऐप के अंदर खुला है, जहाँ से इंस्टॉल नहीं हो सकता। पहले इसे Chrome में खोलें।',
+  'Already installed? Look for the Garage Saathi icon among your apps.': 'पहले से इंस्टॉल है? अपने ऐप में गैराज साथी का निशान देखें।',
 };
